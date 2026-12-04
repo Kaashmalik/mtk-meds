@@ -1,0 +1,30 @@
+{
+  "name": "mtk-meds",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "db:test": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/db-test.ts",
+    "load:test": "pnpm --filter @mtk/server exec vitest run test/load.test.ts",
+    "db:test:docker": "bash scripts/db-test-docker.sh",
+    "db:migrate": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/migrate.ts",
+    "admin:grant": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/grant-admin.ts",
+    "env:init": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/init-env.ts",
+    "jobs:schedule": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/schedule-jobs.ts",
+    "e2e:live": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/e2e-live.ts",
+    "db:app-role": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/app-role.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

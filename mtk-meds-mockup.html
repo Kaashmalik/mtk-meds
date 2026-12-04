@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MTK Meds — Interactive product mockup</title>
+<style>
+/* Standalone design mockup. No fonts, scripts, or images are loaded remotely. */
+:root {
+  color-scheme:light; --canvas:#f5f7fa; --surface:#fff; --subtle:#f8fafc; --ink:#0f172a;
+  --muted:#475569; --line:#e2e8f0; --control:#64748b; --brand:#0f766e; --on-brand:#fff;
+  --accent-bg:#e1f5ee; --accent-text:#115e59; --focus:#0f766e; --warn:#92400e; --warn-bg:#fef3c7;
+  --danger:#991b1b; --danger-bg:#fee2e2; --neutral:#334155; --neutral-bg:#e2e8f0;
+  --shadow:0 1px 2px #0f172a08,0 6px 22px #0f172a06; --radius:16px;
+}
+:root[data-theme="dark"] {
+  color-scheme:dark; --canvas:#0b1220; --surface:#111c2d; --subtle:#152237; --ink:#f1f5f9;
+  --muted:#a7b6ca; --line:#2a394e; --control:#8193ab; --brand:#5eead4; --on-brand:#042f2e;
+  --accent-bg:#15352e; --accent-text:#83ebcf; --focus:#5eead4; --warn:#fcd34d; --warn-bg:#3d2e12;
+  --danger:#fca5a5; --danger-bg:#3f1d24; --neutral:#cbd5e1; --neutral-bg:#243247;
+  --shadow:0 1px 2px #0003,0 6px 22px #0001;
+}
+:root[data-theme="contrast"] {
+  color-scheme:light; --canvas:#fff; --surface:#fff; --subtle:#fff; --ink:#000; --muted:#222;
+  --line:#000; --control:#000; --brand:#00504a; --on-brand:#fff; --accent-bg:#e3fff4;
+  --accent-text:#00473d; --focus:#0040aa; --warn:#532300; --warn-bg:#fff4b0;
+  --danger:#710000; --danger-bg:#ffe5e5; --neutral:#000; --neutral-bg:#ededed; --shadow:none;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--focus);outline-offset:3px
+}
+[hidden]{display:none!important}
+svg{display:block}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.small-icon{width:16px;height:16px}
+.skip{position:absolute;left:12px;top:-60px;z-index:10;background:var(--surface);padding:12px}
+.skip:focus{top:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.topbar{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line);background:var(--surface)}
+.top-inner{max-width:1680px;margin:auto;min-height:70px;padding:10px 24px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;flex:none}
+.brand-logo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:#fff;background:#0f766e}
+.brand-logo .icon{width:23px;height:23px;stroke-width:2.1}
+.brand-name{display:block;font-size:16px;font-weight:800;letter-spacing:-.04em;line-height:1.15}
+.brand-note{display:block;font-size:10px;color:var(--muted);letter-spacing:.14em;font-weight:750;text-transform:uppercase}
+.top-nav{display:flex;gap:3px;padding:4px;background:var(--subtle);border:1px solid var(--line);border-radius:12px;margin:auto}
+.top-nav button{padding:7px 11px;border:0;background:transparent;border-radius:8px;color:var(--muted);min-height:34px;font-size:13px;font-weight:650;white-space:nowrap}
+.top-nav button[aria-pressed="true"]{background:var(--surface);color:var(--brand);box-shadow:var(--shadow)}
+.tools{display:flex;gap:7px;align-items:center;flex:none}
+.control,.icon-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid var(--control);border-radius:9px;background:var(--surface);padding:7px 11px;font-weight:700;text-decoration:none}
+.icon-btn{width:40px;padding:0}
+.icon-btn:hover,.btn:hover{background:var(--subtle)}
+.btn.primary{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.btn.primary:hover{filter:brightness(.92)}
+.btn.small{font-size:12px;min-height:34px}
+.btn.full{width:100%}
+.control{min-height:40px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:760;line-height:1.4;background:var(--neutral-bg);color:var(--neutral);white-space:nowrap}
+.badge.good{background:var(--accent-bg);color:var(--accent-text)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.shell{max-width:1680px;margin:0 auto;min-height:calc(100vh - 71px);display:grid;grid-template-columns:210px minmax(0,1fr)}
+.rail{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;padding:23px 14px}
+.branch{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;align-items:center;gap:9px}
+.branch-icon,.tile-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--accent-bg);color:var(--accent-text);flex:none}
+.branch strong,.branch small{display:block}.branch strong{font-size:13px}.branch small{font-size:11px;color:var(--muted)}
+.rail-label,.eyebrow{margin:0;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+.rail-menu{display:grid;gap:4px;margin-top:7px}
+.rail-menu button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font-weight:670}
+.rail-menu button:hover,.rail-menu button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent-text)}
+.rail-help{margin-top:auto;color:var(--muted);font-size:11px;padding:8px 4px}
+.rail-help strong{display:block;color:var(--ink);font-size:12px}
+main{min-width:0;padding:24px clamp(14px,3vw,36px) 38px;outline:none}
+.workspace{max-width:1320px;margin:auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.12;letter-spacing:-.045em;margin:4px 0}
+h2{font-size:17px;letter-spacing:-.025em}
+h3{font-size:14px;letter-spacing:-.01em}
+.muted{color:var(--muted)}.tiny{font-size:11px}.note{font-size:12px;color:var(--muted)}
+.numbers{font-variant-numeric:tabular-nums}
+.head-actions,.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.head-actions{justify-content:flex-end}
+.sync-label{font-size:12px;min-height:40px}
+.sync-label.offline{color:var(--warn);background:var(--warn-bg)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.panel-head{padding:15px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
+.panel-body{padding:16px}
+.pos-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,315px);gap:16px;align-items:start}
+.pos-main{display:grid;gap:14px;min-width:0}
+.search-box{display:flex;gap:9px;align-items:center;border:1px solid var(--control);border-radius:10px;padding:0 11px;background:var(--surface)}
+.search-box:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.search-box input{min-width:0;flex:1;border:0;background:transparent;min-height:44px;outline:none!important}
+.search-box .icon{color:var(--muted)}
+kbd{font:650 11px system-ui;display:inline-block;border:1px solid var(--control);border-bottom-width:2px;padding:2px 5px;border-radius:5px;color:var(--muted);white-space:nowrap;background:var(--subtle)}
+.search-meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+.quick-picks,.search-results{margin-top:12px;display:grid;gap:7px}
+.quick-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--subtle);padding:8px 10px;text-align:left;display:flex;align-items:center;gap:8px}
+.pick:hover{border-color:var(--control)}
+.pick strong,.pick small{display:block}.pick small{font-size:11px;color:var(--muted)}
+.pick span:first-of-type{min-width:0;flex:1}
+.empty{padding:24px 16px;text-align:center;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th{background:var(--subtle);color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap}
+td,th{padding:11px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td strong,td small{display:block}td small{color:var(--muted);font-size:11px}
+.align-right{text-align:right}.nowrap{white-space:nowrap}
+.qty{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.qty button{border:1px solid var(--control);background:var(--surface);border-radius:6px;width:28px;height:28px;font-weight:750;padding:0}
+.qty button:hover{background:var(--subtle)}
+.summary{position:sticky;top:86px}
+.summary-lines{display:grid;gap:8px}
+.amount-line{display:flex;justify-content:space-between;gap:10px}
+.total{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.total strong{font-size:30px;letter-spacing:-.055em;line-height:1}
+.payment-choice{display:flex;align-items:center;gap:9px;padding:12px;margin:18px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--subtle)}
+.payment-choice span:last-child{margin-left:auto}
+.panel-foot{border-top:1px solid var(--line);padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel-foot .note{flex:1}
+.soft-note{margin-top:12px;padding:9px 11px;border-radius:9px;background:var(--subtle);color:var(--muted);font-size:12px;display:flex;align-items:flex-start;gap:7px}
+.soft-note.warn{background:var(--warn-bg);color:var(--warn)}
+.quick-block{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.only-mobile{display:none}
+.market-hero{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,30%);gap:8px;align-items:center;padding:clamp(16px,3vw,34px);border-radius:20px;background:var(--accent-bg);color:var(--accent-text);border:1px solid var(--line);margin-bottom:17px}
+.market-hero h1{margin:8px 0;max-width:560px}
+.market-hero p{max-width:520px}
+.market-hero .eyebrow{color:inherit}
+.hero-art{width:100%;max-height:165px;color:var(--accent-text)}
+.market-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:14px 0;align-items:center}
+.market-controls .btn,.market-controls input{min-height:46px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 10px}
+.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.product-card{padding:11px;display:flex;flex-direction:column;gap:9px}
+.product-visual{height:100px;display:grid;place-items:center;background:var(--accent-bg);border-radius:12px;color:var(--accent-text);position:relative}
+.product-visual[data-art="bottle"]{background:var(--warn-bg);color:var(--warn)}
+.product-visual[data-art="box"]{background:var(--neutral-bg);color:var(--neutral)}
+.product-visual svg{width:90px;height:73px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.art-label{position:absolute;left:8px;bottom:4px;font-size:9px;font-weight:650}
+.product-name{min-height:40px}.product-data{margin-top:auto}
+.product-actions{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.product-actions strong{font-size:18px;letter-spacing:-.04em}
+.market-dock{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:11px 14px}
+.market-dock nav{display:flex;gap:8px;flex-wrap:wrap}
+.market-dock nav button{border:0;border-radius:8px;background:transparent;padding:8px 11px;color:var(--muted);font-weight:700}
+.market-dock nav button:hover,.market-dock nav button[aria-pressed="true"]{color:var(--accent-text);background:var(--accent-bg)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.metric{padding:15px;display:grid;gap:6px;text-align:left;color:inherit}
+.metric:hover{border-color:var(--control)}
+.metric strong{font-size:25px;letter-spacing:-.045em;line-height:1.1}
+.metric .tile-icon{margin-bottom:2px}
+.owner-grid,.admin-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:14px;align-items:start}
+.chart{height:145px;display:flex;align-items:end;gap:10px;justify-content:space-around;margin:9px 0}
+.bar-group{height:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:6px}
+.bar{background:var(--brand);width:min(28px,80%);border-radius:5px 5px 2px 2px;height:var(--height)}
+.bar-group:nth-child(even) .bar{opacity:.56}
+.list{list-style:none;margin:0;padding:0;display:grid}
+.list li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.list li:last-child{border-bottom:0}
+.case-detail{display:grid;gap:8px}
+.case-detail .amount-line{border-bottom:1px solid var(--line);padding:6px 0}
+.case-detail .amount-line:last-child{border:0}
+.toast{position:fixed;z-index:8;bottom:18px;right:18px;max-width:min(420px,calc(100vw - 36px));border:1px solid var(--control);border-radius:12px;background:var(--surface);box-shadow:0 8px 40px #0002;padding:11px 14px;font-weight:700}
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--control);border-radius:16px;width:min(500px,calc(100% - 28px));max-height:calc(100% - 28px);padding:0;box-shadow:0 18px 64px #0004}
+dialog::backdrop{background:#0206179e}
+dialog>.panel-head{position:sticky;top:0;background:var(--surface);z-index:1}
+dialog .panel-body{display:grid;gap:12px}
+.audio-controls{display:grid;gap:10px}
+.audio-controls input,.audio-controls select{accent-color:var(--brand)}
+.audio-controls .amount-line{align-items:center;flex-wrap:wrap}
+.range{min-width:150px;max-width:100%}
+.dialog-field{display:grid;gap:5px}.dialog-field select{width:100%}
+.preview-receipt{font-variant-numeric:tabular-nums;border:1px dashed var(--control);padding:10px}
+.event-source{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:750}
+@media (max-width:1120px){.shell{grid-template-columns:174px minmax(0,1fr)}.top-inner{gap:10px}.rail{padding-inline:10px}.pos-grid{grid-template-columns:minmax(0,1fr) minmax(238px,275px)}th,td{padding-inline:8px}.wide-only{display:none}.only-mobile{display:block}}
+@media (max-width:940px){.shell{grid-template-columns:minmax(0,1fr)}.rail{display:none}.top-inner{padding-inline:14px}.pos-grid{grid-template-columns:minmax(0,1fr) minmax(235px,265px)}}
+@media (max-width:700px){
+  .topbar{position:relative}.top-inner{flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 12px}
+  .top-nav{order:3;width:100%;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .top-nav button{padding-inline:3px;min-height:44px}.tools{gap:4px}.control,.icon-btn,.btn{min-height:44px}
+  .tools .icon-btn{width:44px}.brand-note{font-size:9px}.page-head{align-items:flex-start;flex-direction:column;margin-bottom:13px}
+  .head-actions{justify-content:flex-start}.pos-grid,.owner-grid,.admin-grid{grid-template-columns:minmax(0,1fr)}.summary{position:static}
+  main{padding:15px 12px 28px}.qty button{width:44px;height:44px}.only-mobile{display:inline-flex}
+  .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product-actions{flex-wrap:wrap}.product-card{padding:8px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px}
+  .market-hero{grid-template-columns:minmax(0,1fr) minmax(72px,23%)}.market-hero h1{font-size:27px}
+  .market-dock{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:2}
+}
+@media (max-width:390px){.brand-logo{width:30px;height:30px}.brand-name{font-size:14px}.top-nav button{font-size:12px}.tools .control{max-width:91px;padding-inline:5px}.market-controls{grid-template-columns:minmax(0,1fr)}.quick-picks{grid-template-columns:minmax(0,1fr)}.hero-art{display:none}.market-hero{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:no-preference){.row-confirm{animation:confirm .15s ease-out}@keyframes confirm{from{background:var(--accent-bg)}to{background:transparent}}}
+@media (forced-colors:active){.panel,.btn,.pick,.badge,.metric,.top-nav button[aria-pressed=true]{border:1px solid CanvasText}.dot,.bar{forced-color-adjust:none;background:CanvasText}.market-hero,.brand-logo{border:1px solid CanvasText}}
+@media print{
+  body,dialog{color:#000!important;background:#fff!important}body *{visibility:hidden}
+  #modal[open],#modal[open] *,#modal[open] .preview-receipt{visibility:visible}
+  #modal[open]{position:absolute;inset:0;width:100%;max-height:none;box-shadow:none;border:0}
+  #modal[open] button{display:none}#modal::backdrop{display:none}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/><path d="M12 9v6m-3-3h6"/></symbol>
+ <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 10l2-5h14l2 5m-17 3v7h16v-7M3 10a2.5 2.5 0 0 0 4.5 1.5 2.5 2.5 0 0 0 4.5 0 2.5 2.5 0 0 0 4.5 0A2.5 2.5 0 0 0 21 10M9 20v-5h6v5"/></symbol>
+ <symbol id="i-register" viewBox="0 0 24 24"><path d="M4 13h16l2 5v3H2v-3l2-5zm2 0V4h12v9M9 8h6m-4 9h2"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4v4"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0v5l-2 4h16l-2-4zM10 21h4"/></symbol>
+ <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+ <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m3-8v8m3-8v8m4-8v8m3-8v8"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 18H3V8h18v10h-3m-12-4h12v7H6zm-1-3h2"/></symbol>
+ <symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 12h1m12 0h1"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zm8 0v5h4m-9 4h6m-6 4h6"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 4h3l3 11h11l3-8H6m3 13h.1m9 0h.1"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></symbol>
+ <symbol id="i-headset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-3M3 12v6h5v-6zm13 0v6h5v-6z"/></symbol>
+ <symbol id="art-strip" viewBox="0 0 100 75"><rect x="13" y="12" width="74" height="50" rx="9"/><path d="M17 15l66 43M13 25l57 37m-39-50 56 36" opacity=".2"/><circle cx="33" cy="29" r="7"/><circle cx="67" cy="29" r="7"/><circle cx="33" cy="46" r="7"/><circle cx="67" cy="46" r="7"/></symbol>
+ <symbol id="art-bottle" viewBox="0 0 100 75"><path d="M34 14h32v11H34zm2 11v7l-5 6v25c0 4 3 6 7 6h24c4 0 7-2 7-6V38l-5-6v-7"/><rect x="34" y="41" width="32" height="17" rx="3"/><path d="M50 45v9m-4.5-4.5h9M41 14v11m9-11v11m9-11v11"/></symbol>
+ <symbol id="art-box" viewBox="0 0 100 75"><path d="M18 24l38-12 26 14v30L43 68 18 54V24zm0 0l25 14 39-12M43 38v30m8-23 22-7m-22 16 15-5M31 18l25 14"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to workspace</a>
+<header class="topbar">
+ <div class="top-inner">
+  <div class="brand"><span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg></span><div><span class="brand-name">MTK Meds</span><span class="brand-note">Design preview</span></div></div>
+  <nav class="top-nav" aria-label="Workspaces">
+   <button type="button" data-view="pos" aria-pressed="true">POS</button>
+   <button type="button" data-view="market" aria-pressed="false">Marketplace</button>
+   <button type="button" data-view="owner" aria-pressed="false">Owner</button>
+   <button type="button" data-view="admin" aria-pressed="false">Admin</button>
+  </nav>
+  <div class="tools">
+   <label class="sr-only" for="theme">Theme</label>
+   <select class="control" id="theme" title="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select>
+   <button class="icon-btn" type="button" data-action="audio" aria-label="Sound settings" title="Sound settings"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button>
+   <button class="icon-btn" type="button" data-action="notifications" aria-label="Notification inbox" title="Notification inbox"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></button>
+  </div>
+ </div>
+</header>
+<div class="shell">
+ <aside class="rail" aria-label="Workspace shortcuts">
+  <div class="branch"><span class="branch-icon"><svg class="icon small-icon" aria-hidden="true"><use href="#i-store"/></svg></span><div><strong>Gulberg branch</strong><small>Lahore · Till 01</small></div></div>
+  <div><p class="rail-label">Workspaces</p><nav class="rail-menu" aria-label="Workspace shortcuts">
+   <button type="button" data-view="pos" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-register"/></svg> Counter terminal</button>
+   <button type="button" data-view="market" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg> Marketplace</button>
+   <button type="button" data-view="owner" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Owner overview</button>
+   <button type="button" data-view="admin" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Trust workspace</button>
+  </nav></div>
+  <div><p class="rail-label">Tools</p><div class="rail-menu">
+   <button type="button" data-action="inventory"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg> Batch inventory</button>
+   <button type="button" data-action="complaint"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg> Report a problem</button>
+   <button type="button" data-action="shortcuts"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg> Keyboard shortcuts</button>
+  </div></div>
+  <div class="rail-help"><strong>Prototype · sample data only</strong>Sales, payments, and reports are simulated. No information is sent.</div>
+ </aside>
+ <main id="main" tabindex="-1">
+  <section class="workspace" id="view-pos" aria-labelledby="pos-heading">
+   <div class="page-head"><div><p class="eyebrow">Point of sale / Clinical precision</p><h1 id="pos-heading">Counter terminal</h1><p class="muted">Gulberg branch · Register 01 · Demo shift</p></div>
+    <div class="head-actions"><button class="btn sync-label" type="button" data-action="toggle-offline" id="sync-pill" title="Toggle simulated connectivity"></button><button class="btn" type="button" data-action="shortcuts" aria-label="Keyboard shortcuts"><kbd>?</kbd></button></div>
+   </div>
+   <div class="pos-grid">
+    <div class="pos-main">
+     <div class="panel panel-body">
+      <label class="sr-only" for="pos-search">Search medicine or scan barcode</label>
+      <div class="search-box"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg><input id="pos-search" type="search" aria-controls="pos-results" placeholder="Scan barcode or search medicine…" autocomplete="off"><kbd class="wide-only">Alt + S</kbd></div>
+      <div class="search-meta note"><span>Cached catalog · exact strength and pack</span><button class="btn small" data-action="demo-scan" type="button">Try demo scan</button></div>
+      <div class="quick-picks" id="quick-picks"></div><div class="search-results" id="pos-results" hidden></div>
+     </div>
+     <div class="panel">
+      <header class="panel-head"><div><h2>Current sale <span class="badge" id="sale-count">0 items</span></h2><p class="note">Verify the selected batch before finalizing.</p></div><button class="btn small" type="button" data-action="hold" id="hold-btn">Hold sale</button></header>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Medicine / unit</th><th scope="col" class="wide-only">Batch / expiry</th><th scope="col">Qty</th><th scope="col" class="align-right">Total</th></tr></thead><tbody id="basket-rows"></tbody></table></div>
+      <footer class="panel-foot"><p class="note">FEFO picks an eligible batch first.</p><button class="btn small" type="button" data-action="inventory">View batches</button></footer>
+     </div>
+     <div class="soft-note" id="pos-sync-note"></div>
+    </div>
+    <article class="panel summary" aria-labelledby="payment-heading">
+     <header class="panel-head"><h2 id="payment-heading">Payment summary</h2><span class="badge">Cash sale</span></header>
+     <div class="panel-body">
+      <div class="summary-lines numbers">
+       <div class="amount-line"><span class="muted">Subtotal</span><strong id="subtotal">Rs 0</strong></div>
+       <div class="amount-line"><span class="muted">Discount</span><strong>Rs 0</strong></div>
+       <div class="total"><span>Amount due</span><strong id="total">Rs 0</strong></div>
+      </div>
+      <div class="payment-choice"><svg class="icon" aria-hidden="true"><use href="#i-money"/></svg><strong>Cash</strong><span class="badge good">Available offline</span></div>
+      <button class="btn primary full" id="review-btn" type="button" data-action="checkout">Review cash sale <svg class="icon small-icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <p class="note" style="margin-top:8px"><kbd>Alt + P</kbd> opens review. No charge is made in the mockup.</p>
+     </div>
+     <footer class="panel-foot"><button class="btn small" type="button" data-action="receipt"><svg class="icon small-icon" aria-hidden="true"><use href="#i-print"/></svg> Receipt preview</button></footer>
+    </article>
+   </div>
+  </section>
+  <section class="workspace" id="view-market" aria-labelledby="market-heading" hidden>
+   <header class="market-hero">
+    <div><p class="eyebrow">Marketplace / Calm care</p><h1 id="market-heading">Find the right pack, close to home.</h1><p>Compare the exact strength, pack size, price, and pharmacy before requesting pickup.</p>
+     <div class="inline" style="margin-top:11px"><span class="badge good"><svg class="icon small-icon" aria-hidden="true"><use href="#i-pin"/></svg> Gulberg, Lahore</span><span class="badge">Illustrative listings</span></div></div>
+    <svg class="hero-art" viewBox="0 0 200 160" fill="none" aria-hidden="true"><circle cx="105" cy="79" r="69" stroke="currentColor" opacity=".19"/><circle cx="105" cy="79" r="54" stroke="currentColor" opacity=".3"/><rect x="56" y="48" width="98" height="74" rx="14" stroke="currentColor" stroke-width="2"/><path d="M56 64h98M74 53h2m5 0h2m5 0h2m6 36h18m-9-9v18M36 105h6m-3-3v6m124-67h12m-6-6v12" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><circle cx="105" cy="89" r="17" stroke="currentColor" opacity=".45"/></svg>
+   </header>
+   <div class="market-controls"><div class="search-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label for="market-search" class="sr-only">Search sample products</label><input id="market-search" type="search" placeholder="Search brand, ingredient, or pack…" autocomplete="off"></div><button class="btn" type="button" data-action="rx"><svg class="icon small-icon" aria-hidden="true"><use href="#i-file"/></svg> Prescription help</button></div>
+   <div class="section-title"><div><h2>Pickup near you</h2><p class="note">Example pharmacy · Availability shown for demonstration</p></div><span class="badge good"><svg class="icon small-icon" aria-hidden="true"><use href="#i-shield"/></svg> Seller checked · sample</span></div>
+   <div class="product-grid" id="product-grid"></div>
+   <div class="market-dock panel">
+    <nav aria-label="Marketplace shortcuts"><button type="button" data-action="market-home" aria-pressed="true">Home</button><button type="button" data-action="market-search">Search</button><button type="button" data-action="orders">Orders</button><button type="button" data-action="account">Account</button></nav>
+    <button class="btn primary" type="button" data-action="cart"><svg class="icon small-icon" aria-hidden="true"><use href="#i-cart"/></svg> <span id="market-cart-label">Pickup cart · 0</span></button>
+   </div>
+  </section>
+  <section class="workspace" id="view-owner" aria-labelledby="owner-heading" hidden>
+   <div class="page-head"><div><p class="eyebrow">Owner / Daily operations</p><h1 id="owner-heading">Branch overview</h1><p class="muted">Gulberg branch · Illustrative reporting data</p></div><div class="head-actions"><span class="badge">Sample week</span><button type="button" class="btn" data-action="owner-close"><svg class="icon small-icon" aria-hidden="true"><use href="#i-money"/></svg> Review cash close</button></div></div>
+   <div class="metrics">
+    <button class="panel metric" data-action="owner-close" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-money"/></svg></span><span class="muted">Cash collected today</span><strong class="numbers">Rs 24,850</strong><span class="note">Review shift totals →</span></button>
+    <button class="panel metric" data-action="inventory" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="muted">Expiry watch</span><strong class="numbers">3 batches</strong><span class="note">Review expiring stock →</span></button>
+    <button class="panel metric" data-action="owner-stock" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><span class="muted">Stock exceptions</span><strong class="numbers">2 to check</strong><span class="note">Open action list →</span></button>
+   </div>
+   <div class="owner-grid">
+    <article class="panel"><header class="panel-head"><div><h2>Weekly sales</h2><p class="note">Sample totals, not live analytics</p></div><span class="badge good">Cash register</span></header><div class="panel-body">
+     <div class="chart" role="img" aria-label="Illustrative daily cash collections, lowest on Monday and highest on Saturday">
+      <div class="bar-group"><div class="bar" style="--height:31%"></div><span class="tiny">Mon</span></div><div class="bar-group"><div class="bar" style="--height:49%"></div><span class="tiny">Tue</span></div><div class="bar-group"><div class="bar" style="--height:40%"></div><span class="tiny">Wed</span></div><div class="bar-group"><div class="bar" style="--height:61%"></div><span class="tiny">Thu</span></div><div class="bar-group"><div class="bar" style="--height:57%"></div><span class="tiny">Fri</span></div><div class="bar-group"><div class="bar" style="--height:78%"></div><span class="tiny">Sat</span></div><div class="bar-group"><div class="bar" style="--height:53%"></div><span class="tiny">Sun</span></div>
+     </div>
+    </div></article>
+    <article class="panel"><header class="panel-head"><h2>Next actions</h2></header><div class="panel-body"><ul class="list">
+     <li><div><strong>Check near-expiry lots</strong><p class="note">Confirm counts before supplier return</p></div><button class="btn small" data-action="inventory" type="button">Review</button></li>
+     <li><div><strong>Finish shift close</strong><p class="note">Compare drawer count to sales</p></div><button class="btn small" data-action="owner-close" type="button">Open</button></li>
+     <li><div><strong>Review pending device events</strong><p class="note">Device status is separate from cash</p></div><button class="btn small" data-action="notifications" type="button">Inbox</button></li>
+    </ul></div></article>
+   </div>
+  </section>
+  <section class="workspace" id="view-admin" aria-labelledby="admin-heading" hidden>
+   <div class="page-head"><div><p class="eyebrow">Administration / Trust operations</p><h1 id="admin-heading">Safety &amp; trust desk</h1><p class="muted">Complaints, catalog moderation, and precautionary holds</p></div><div class="head-actions"><button class="btn" type="button" data-action="complaint"><svg class="icon small-icon" aria-hidden="true"><use href="#i-headset"/></svg> Register demo complaint</button></div></div>
+   <div class="metrics">
+    <button class="panel metric" data-action="case" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span><span class="muted">Safety cases</span><strong>1 to triage</strong><span class="note">Review evidence →</span></button>
+    <button class="panel metric" data-action="catalog" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><span class="muted">Catalog moderation</span><strong>2 pending</strong><span class="note">Preview a submission →</span></button>
+    <button class="panel metric" data-action="case" type="button"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="muted">Precautionary holds</span><strong>1 active</strong><span class="note">Check affected batch →</span></button>
+   </div>
+   <div class="admin-grid">
+    <article class="panel"><header class="panel-head"><div><h2>Case queue</h2><p class="note">Demonstration records. An allegation is not a finding.</p></div></header><div class="panel-body"><ul class="list">
+     <li><div><strong>MTK-DEMO-014 · Reported pack mismatch</strong><p class="note">Gulberg branch · Batch A73G</p></div><button type="button" class="btn small" data-action="case">Review</button></li>
+     <li><div><strong>MTK-DEMO-011 · Refund question</strong><p class="note">No product safety concern indicated</p></div><button type="button" class="btn small" data-action="refund-case">Review</button></li>
+    </ul></div></article>
+    <article class="panel"><header class="panel-head"><div><h2>MTK-DEMO-014</h2><p class="note">Status tracks are independent</p></div><span class="badge warn">Needs review</span></header><div class="panel-body case-detail">
+     <div class="amount-line"><span>Complaint</span><span class="badge">Received</span></div>
+     <div class="amount-line"><span>Batch hold</span><span class="badge warn">Precautionary</span></div>
+     <div class="amount-line"><span>Refund</span><span class="badge">Not initiated</span></div>
+     <div class="amount-line"><span>Regulator referral</span><span class="badge">Not filed</span></div>
+     <button class="btn full" type="button" data-action="case">Open case preview</button>
+    </div></article>
+   </div>
+  </section>
+ </main>
+</div>
+<dialog id="modal" aria-labelledby="modal-title">
+ <header class="panel-head"><h2 id="modal-title">Preview</h2><form method="dialog"><button class="icon-btn" aria-label="Close dialog"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></form></header>
+ <div class="panel-body" id="modal-body"></div>
+</dialog>
+<div id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="toast" class="toast" aria-hidden="true" hidden></div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const I = (name, size = '') => `<svg class="icon ${size}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const money = (n) => `Rs ${new Intl.NumberFormat('en-PK').format(n)}`;
+const safe = (value) => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const badge = (text, tone = '') => `<span class="badge ${tone}">${safe(text)}</span>`;
+const items = [
+  {id:'p1',name:'Paracetamol',strength:'500 mg tablet',pack:'Strip of 10',batch:'P52Q',expiry:'Aug 2027',price:145,code:'100001',art:'strip',stock:21,status:'eligible'},
+  {id:'p2',name:'Oral rehydration salts',strength:'Powder sachet',pack:'1 sachet',batch:'R18B',expiry:'Dec 2027',price:80,code:'100002',art:'box',stock:38,status:'eligible'},
+  {id:'p3',name:'Saline nasal drops',strength:'0.65% solution',pack:'15 mL bottle',batch:'S42D',expiry:'Jul 2027',price:235,code:'100003',art:'bottle',stock:12,status:'eligible'},
+  {id:'p4',name:'Sample medicine pack',strength:'Illustrative batch',pack:'Box of 10',batch:'A73G',expiry:'Jan 2027',price:120,code:'100004',art:'box',stock:5,status:'hold'}
+];
+const item = (id) => items.find(p => p.id === id);
+const find = (text) => {
+  const query = text.toLowerCase().trim();
+  return items.filter(p => `${p.name} ${p.strength} ${p.pack} ${p.code}`.toLowerCase().includes(query));
+};
+const units = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
+const sum = (obj) => Object.entries(obj).reduce((a, [id, count]) => a + item(id).price * count, 0);
+const fromStorage = (key) => { try { return localStorage.getItem(`mtk-mock-${key}`); } catch { return null; } };
+const toStorage = (key, value) => { try { localStorage.setItem(`mtk-mock-${key}`, value); } catch { /* Optional demo preference. */ } };
+const darkPreference = matchMedia('(prefers-color-scheme: dark)');
+const state = {
+  view:'pos', basket:{p1:1,p2:2}, marketCart:{}, held:null, offline:false, queue:0,
+  saleCount:0, lastSale:null, requests:0, reports:0, audio:null, sound:false, volume:.4,
+  notifications:[{source:'Trust desk',text:'A sample pack-mismatch case needs review.'}]
+};
+let toastTimer;
+function notify(message) {
+  $('live').textContent = '';
+  requestAnimationFrame(() => { $('live').textContent = message; });
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
+}
+function record(source, text) {
+  state.notifications.unshift({source, text});
+  if (state.notifications.length > 12) state.notifications.pop();
+}
+async function enableAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return false;
+  try {
+    state.audio ||= new Audio();
+    if (state.audio.state !== 'running') await state.audio.resume();
+    return state.audio.state === 'running';
+  } catch { return false; }
+}
+function playCue(kind) {
+  if (!state.sound || !state.audio || state.audio.state !== 'running' || state.volume === 0) return;
+  const pattern = {added:[[520,0,.052]],saved:[[492,0,.09],[660,.078,.13]],attention:[[395,0,.13],[312,.113,.13]]}[kind];
+  if (!pattern) return;
+  const time = state.audio.currentTime;
+  for (const [hz, offset, duration] of pattern) {
+    const osc = state.audio.createOscillator(), gain = state.audio.createGain(), start = time + offset;
+    osc.frequency.value = hz; osc.type = 'sine';
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(.17 * state.volume, start + .014);
+    gain.gain.linearRampToValueAtTime(0, start + duration);
+    osc.connect(gain); gain.connect(state.audio.destination);
+    osc.start(start); osc.stop(start + duration + .01);
+  }
+}
+function theme() {
+  const value = $('theme').value;
+  document.documentElement.dataset.theme = value === 'system' ? (darkPreference.matches ? 'dark' : 'light') : value;
+  toStorage('theme', value);
+}
+const storedTheme = fromStorage('theme');
+$('theme').value = ['system','light','dark','contrast'].includes(storedTheme) ? storedTheme : 'system';
+$('theme').addEventListener('change', theme);
+darkPreference.addEventListener?.('change', theme);
+theme();
+function setView(view, focus = true) {
+  if (!['pos','market','owner','admin'].includes(view)) return;
+  state.view = view;
+  for (const id of ['pos','market','owner','admin']) $('view-' + id).hidden = id !== view;
+  document.querySelectorAll('[data-view]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.view === view ? 'true' : 'false'));
+  if (focus) { $('main').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
+}
+function syncView() {
+  const pill = $('sync-pill');
+  pill.classList.toggle('offline', state.offline);
+  pill.innerHTML = `<span class="dot" aria-hidden="true"></span>${state.offline ? `Offline demo · ${state.queue} queued` : 'Online demo · ready'}`;
+  pill.setAttribute('aria-label', `${pill.textContent}. Toggle simulated connectivity.`);
+  pill.setAttribute('aria-pressed', String(state.offline));
+  $('pos-sync-note').classList.toggle('warn', state.offline);
+  $('pos-sync-note').innerHTML = `${I('info','small-icon')}<span>${state.offline ? 'Demo sales stay in this preview until you simulate reconnecting. This is not a backup.' : 'Mock register only. Sample prices and batches, no actual payment or inventory movement.'}</span>`;
+}
+function buttonItem(p, label = 'Add') {
+  return `<button class="pick" type="button" data-action="add-item" data-id="${p.id}">${I('box','small-icon')}<span><strong>${safe(p.name)}</strong><small>${safe(p.strength)} · ${safe(p.pack)}</small></span>${p.status === 'hold' ? badge('Hold','warn') : `<span class="tiny">${safe(label)}</span>`}</button>`;
+}
+function renderSearch() {
+  const query = $('pos-search').value.trim();
+  $('quick-picks').hidden = !!query;
+  $('pos-results').hidden = !query;
+  const results = query ? find(query) : [];
+  $('pos-results').innerHTML = results.length ? results.map(p => buttonItem(p)).join('') : '<p class="note">No matching sample item. Try 100001.</p>';
+}
+function renderBasket(changed) {
+  const rows = Object.entries(state.basket);
+  $('basket-rows').innerHTML = rows.length ? rows.map(([id, qty]) => {
+    const p = item(id);
+    return `<tr${id === changed ? ' class="row-confirm"' : ''}><td><strong>${safe(p.name)}</strong><small>${safe(p.strength)} · ${safe(p.pack)}</small><small class="only-mobile">${safe(p.batch)} · ${safe(p.expiry)}</small></td><td class="wide-only"><strong>${safe(p.batch)}</strong><small>${safe(p.expiry)}</small></td><td><div class="qty"><button type="button" aria-label="Remove one ${safe(p.name)}" data-action="qty-minus" data-id="${id}">−</button><b>${qty}</b><button type="button" aria-label="Add one ${safe(p.name)}" data-action="qty-plus" data-id="${id}">+</button></div></td><td class="align-right nowrap"><strong>${money(qty * p.price)}</strong><small>${money(p.price)} each</small></td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty">No items in this sale. Scan or search to start.</td></tr>';
+  $('sale-count').textContent = `${units(state.basket)} ${units(state.basket) === 1 ? 'item' : 'items'}`;
+  $('subtotal').textContent = $('total').textContent = money(sum(state.basket));
+  $('review-btn').disabled = rows.length === 0;
+  $('hold-btn').textContent = state.held && rows.length === 0 ? 'Resume held sale' : 'Hold sale';
+  $('hold-btn').disabled = rows.length === 0 && !state.held;
+}
+function addItem(id, focusSearch = false) {
+  const p = item(id);
+  if (!p) return;
+  if (p.status === 'hold') { playCue('attention'); notify('Item not added. Batch A73G is on precautionary hold.'); return; }
+  if ((state.basket[id] || 0) >= p.stock) { notify('No more units available in the sample batch.'); return; }
+  state.basket[id] = (state.basket[id] || 0) + 1;
+  if (focusSearch) { $('pos-search').value = ''; renderSearch(); $('pos-search').focus(); }
+  renderBasket(id);
+  // Ordinary scans are silent so a scanner's hardware beep is not doubled.
+  notify(`${p.name} added · ${state.basket[id]} in sale.`);
+}
+function renderMarket() {
+  const query = $('market-search').value.trim();
+  const products = find(query).filter(p => p.status === 'eligible');
+  $('product-grid').innerHTML = products.length ? products.map(p => `
+    <article class="panel product-card"><div class="product-visual" data-art="${p.art}"><svg aria-hidden="true"><use href="#art-${p.art}"/></svg><span class="art-label">Illustration</span></div>
+     <div class="product-name"><h3>${safe(p.name)}</h3><p class="note">${safe(p.strength)} · ${safe(p.pack)}</p></div>
+     <div class="product-data"><span class="badge good">Pickup available · demo</span><p class="note" style="margin-top:5px">Gulberg branch · Sample stock check 10:42</p></div>
+     <div class="product-actions"><strong class="numbers">${money(p.price)}</strong><button class="btn small" type="button" data-action="product" data-id="${p.id}" aria-label="View ${safe(p.name)} pack">View pack</button></div>
+    </article>`).join('') : '<div class="panel empty">No sample listings match that search.</div>';
+  $('market-cart-label').textContent = `Pickup cart · ${units(state.marketCart)}`;
+}
+const modal = $('modal');
+function openModal(title, html) {
+  $('modal-title').textContent = title;
+  $('modal-body').innerHTML = html;
+  if (!modal.open) modal.showModal();
+  else modal.querySelector('form button').focus();
+}
+const actionButton = (text, action, extra = '') => `<button class="btn primary full" type="button" data-action="${action}" ${extra}>${safe(text)}</button>`;
+const statusNote = (text, warning = false) => `<p class="soft-note${warning ? ' warn' : ''}">${I('info','small-icon')}<span>${safe(text)}</span></p>`;
+function reviewSale() {
+  if (!units(state.basket)) { notify('Add a sample item before reviewing the sale.'); return; }
+  openModal('Review cash sale', `<p>Check the actual pack, quantity, and cash tender before confirming.</p><div class="amount-line numbers"><span>${units(state.basket)} items · Cash</span><strong>${money(sum(state.basket))}</strong></div>${statusNote(state.offline ? 'Offline demo. The simulated sale will queue for reconnect.' : 'Demo only. No money or inventory will move.')}${actionButton('Confirm demo cash sale','save-sale')}`);
+}
+function saveSale() {
+  if (!units(state.basket)) return;
+  const bill = {id:`MTK-DEMO-${String(++state.saleCount).padStart(3,'0')}`, items:{...state.basket}, queued:state.offline};
+  state.lastSale = bill; state.basket = {};
+  if (state.offline) state.queue++;
+  const result = state.offline ? 'Demo sale saved in this preview · Sync pending' : 'Demo cash sale confirmed';
+  record('Counter terminal', `${bill.id} · ${result}`);
+  renderBasket(); syncView(); modal.close(); $('pos-search').focus(); playCue('saved'); notify(result);
+}
+function receipt() {
+  const posted = state.lastSale;
+  const rows = posted?.items || state.basket;
+  if (!units(rows)) { notify('There is no sample receipt to preview.'); return; }
+  openModal('Receipt preview', `<div class="preview-receipt"><strong>MTK Meds · Gulberg</strong><p class="note">${posted ? safe(posted.id) : 'Draft · not a completed sale'} · DEMO ONLY</p><ul class="list">${Object.entries(rows).map(([id, n]) => `<li><span>${n} × ${safe(item(id).name)}<small class="muted"> · ${safe(item(id).pack)}</small></span><strong>${money(n * item(id).price)}</strong></li>`).join('')}</ul><div class="amount-line"><strong>Total</strong><strong>${money(sum(rows))}</strong></div></div>${statusNote('The print button opens your system dialog. It does not confirm physical printing.')}${actionButton('Open print dialog','print')}`);
+}
+function audioSettings() {
+  openModal('Notification sounds', `<p>Optional foreground sounds for this demo. Visual messages stay enabled when sound is off.</p>
+    <div class="audio-controls">
+     <label class="amount-line"><span>Enable foreground sounds</span><input id="sound-enable" type="checkbox" ${state.sound ? 'checked' : ''}></label>
+     <label class="amount-line"><span>Sound volume</span><input class="range" id="sound-volume" type="range" min="0" max="100" value="${Math.round(state.volume * 100)}"></label>
+     <label class="amount-line"><span>Preview cue</span><select class="control" id="sound-kind"><option value="added">Soft item tick</option><option value="saved" selected>Sale saved</option><option value="attention">Attention</option></select></label>
+    </div>${actionButton('Enable and test sound','test-sound')}<p class="note">No sound plays on page load. System notification settings and Focus are not overridden.</p>`);
+  $('sound-enable').addEventListener('change', async (event) => {
+    const ok = event.target.checked && await enableAudio();
+    state.sound = ok;
+    event.target.checked = ok;
+    notify(ok ? 'Foreground sounds enabled.' : 'Foreground sounds muted or unavailable.');
+  });
+  $('sound-volume').addEventListener('input', event => { state.volume = Number(event.target.value) / 100; });
+}
+function showCart() {
+  const rows = Object.entries(state.marketCart);
+  openModal('Pickup cart', rows.length ? `<p class="note">One sample pharmacy · Gulberg branch</p><ul class="list">${rows.map(([id,n]) => `<li><span>${n} × ${safe(item(id).name)}<br><small class="muted">${safe(item(id).strength)} · ${safe(item(id).pack)}</small></span><strong>${money(n * item(id).price)}</strong></li>`).join('')}</ul><div class="amount-line"><span>Pickup fee</span><strong>Rs 0</strong></div><div class="amount-line"><strong>Illustrative total</strong><strong>${money(sum(state.marketCart))}</strong></div>${statusNote('A request is not a confirmation that stock is ready.')}${actionButton('Simulate pickup request','request')}` : '<p>Your sample pickup cart is empty.</p>');
+}
+function complaint() {
+  openModal('Register a demo complaint', `<p lang="ur" dir="rtl">شکایت درج کریں</p><p>Select a sample category. Do not enter any personal information or attach a prescription.</p>
+    <label class="dialog-field" for="complaint-type">Complaint category<select class="control" id="complaint-type"><option>Wrong product or pack</option><option>Expired or damaged item</option><option>Order or refund</option><option>Account or privacy</option><option>Software support</option></select></label>
+    ${statusNote('If someone is seriously unwell, seek urgent professional care. Do not wait for this mockup.',true)}
+    ${actionButton('Create sample case','send-complaint')}`);
+}
+const actions = {
+  'toggle-offline':() => {
+    state.offline = !state.offline;
+    if (!state.offline && state.queue) {
+      const count = state.queue; state.queue = 0;
+      if (state.lastSale) state.lastSale.queued = false;
+      record('Counter terminal', `${count} queued demo sale${count === 1 ? '' : 's'} simulated as reconciled.`);
+      notify(`${count} demo sale${count === 1 ? '' : 's'} reconciled. No server connected.`);
+    } else notify(state.offline ? 'Offline mode simulated.' : 'Online mode simulated.');
+    syncView();
+  },
+  'add-item':(btn) => addItem(btn.dataset.id,true),
+  'demo-scan':() => addItem('p1',true),
+  'qty-plus':(btn) => {
+    addItem(btn.dataset.id);
+    document.querySelector(`[data-action="qty-plus"][data-id="${btn.dataset.id}"]`)?.focus();
+  },
+  'qty-minus':(btn) => {
+    const id = btn.dataset.id;
+    if (!state.basket[id]) return;
+    if (--state.basket[id] === 0) delete state.basket[id];
+    renderBasket(id);
+    const next = document.querySelector(`[data-action="qty-minus"][data-id="${id}"]`) || $('pos-search');
+    next.focus();
+    notify(state.basket[id] ? `${item(id).name} · ${state.basket[id]} remaining in sale.` : `${item(id).name} removed from sale.`);
+  },
+  hold:() => {
+    if (!units(state.basket) && state.held) {
+      state.basket = state.held; state.held = null; notify('Held sale restored.');
+    } else if (state.held) { notify('A sale is already held. Finish or resume it before holding another.'); return;
+    } else if (units(state.basket)) {
+      state.held = state.basket; state.basket = {}; notify('Sale held in this preview.');
+    }
+    renderBasket();
+  },
+  checkout:reviewSale, 'save-sale':saveSale, receipt,
+  print:() => window.print(),
+  inventory:() => openModal('Batch inventory · demo', `<p class="note">This view is separate from the checkout basket.</p><ul class="list">${items.map(p => `<li><div><strong>${safe(p.name)} · ${safe(p.pack)}</strong><p class="note">${safe(p.batch)} · ${safe(p.expiry)} · ${p.stock} packs</p></div>${p.status === 'hold' ? badge('Hold','warn') : badge('Eligible','good')}</li>`).join('')}</ul>`),
+  shortcuts:() => openModal('Keyboard shortcuts', `<ul class="list"><li><span>Focus POS search</span><kbd>Alt + S</kbd></li><li><span>Choose an exact scan or single result</span><kbd>Enter</kbd></li><li><span>Open cash review</span><kbd>Alt + P</kbd></li><li><span>Hold / resume a sale</span><kbd>Alt + H</kbd></li><li><span>Close a dialog</span><kbd>Esc</kbd></li></ul><p class="note">Use buttons if a browser or assistive tool already reserves a shortcut.</p>`),
+  audio:audioSettings,
+  'test-sound':async () => {
+    if (!await enableAudio()) { notify('Sound is unavailable. On-screen cues still work.'); return; }
+    state.sound = true; $('sound-enable').checked = true; playCue($('sound-kind').value); notify('Sample sound previewed.');
+  },
+  notifications:() => openModal('Notification inbox', `<p class="note">Only sample in-app notifications. No push permission is requested.</p><ul class="list">${state.notifications.map(n => `<li><div><p class="event-source">${safe(n.source)}</p><strong>${safe(n.text)}</strong></div></li>`).join('')}</ul>`),
+  'market-home':() => { $('market-search').value = ''; renderMarket(); $('market-heading').scrollIntoView({block:'nearest'}); },
+  'market-search':() => $('market-search').focus(),
+  rx:() => openModal('Private prescription review · preview', `<p>Choose a pharmacy before sharing anything. The pharmacy checks the exact medicine, strength, and pack; an automated read cannot approve dispensing.</p><div class="case-detail"><div class="amount-line"><span>Attachment</span>${badge('No photo collected')}</div><div class="amount-line"><span>Recipients</span>${badge('Not selected')}</div><div class="amount-line"><span>Review</span>${badge('Not requested')}</div></div>${statusNote('This mockup never asks for or uploads a prescription.')}`),
+  product:(btn) => {
+    const p = item(btn.dataset.id);
+    if (!p || p.status !== 'eligible') return;
+    openModal(`${p.name} · ${p.pack}`, `<p><strong>${safe(p.strength)}</strong> · Exact sample pack: ${safe(p.pack)}</p><div class="case-detail"><div class="amount-line"><span>Fulfilled by</span><strong>Gulberg branch · sample</strong></div><div class="amount-line"><span>Availability</span>${badge('Demo check · 10:42','good')}</div><div class="amount-line"><span>Listed price</span><strong>${money(p.price)}</strong></div><div class="amount-line"><span>Pickup fee</span><strong>Rs 0</strong></div></div>${statusNote('Stock is illustrative. No substitution or real order is offered.')}${actionButton('Add to demo pickup cart','add-market',`data-id="${p.id}"`)}`);
+  },
+  'add-market':(btn) => {
+    const p = item(btn.dataset.id);
+    if (!p || p.status !== 'eligible') return;
+    state.marketCart[p.id] = (state.marketCart[p.id] || 0) + 1;
+    renderMarket(); modal.close(); notify(`${p.name} added to demo pickup cart.`);
+  },
+  cart:showCart,
+  request:() => {
+    if (!units(state.marketCart)) return;
+    state.requests++; state.marketCart = {}; renderMarket(); record('Pickup', 'A sample pickup request was created. Not ready for collection.');
+    openModal('Pickup requested · demo', `<p>Your sample request is <strong>awaiting pharmacy confirmation</strong>, not ready for pickup.</p>${statusNote('No pharmacy was contacted. Nothing was reserved or charged.')}`);
+    notify('Demo pickup request created.');
+  },
+  orders:() => openModal('Sample orders', state.requests ? `<p><strong>${state.requests} demo pickup request${state.requests === 1 ? '' : 's'}</strong></p><p>${badge('Awaiting confirmation','warn')}</p><p class="note">No pharmacy was contacted.</p>` : '<p>No pickup requests made in this preview.</p>'),
+  account:() => openModal('Guest preview', '<p>No sign-in or account details are needed to explore the mockup.</p><button class="btn" type="button" data-action="complaint">Report a sample issue</button>'),
+  'owner-close':() => openModal('Shift cash close · sample', `<div class="case-detail"><div class="amount-line"><span>Expected cash</span><strong>Rs 24,850</strong></div><div class="amount-line"><span>Sample count</span><strong>Rs 24,750</strong></div><div class="amount-line"><span>Variance</span>${badge('Rs 100 to review','warn')}</div></div><p class="note">Expected cash and gross profit are separate metrics.</p>`),
+  'owner-stock':() => openModal('Stock exceptions · sample', '<ul class="list"><li><span>Pack mismatch report · batch A73G</span><strong>Hold</strong></li><li><span>Count variance · shelf A2</span><strong>Recount</strong></li></ul><button class="btn" type="button" data-action="inventory">View batch list</button>'),
+  complaint,
+  'send-complaint':() => {
+    const id = `MTK-DEMO-C${String(++state.reports).padStart(2,'0')}`;
+    const choice = $('complaint-type').value;
+    record('Trust desk', `${id} · ${choice}`);
+    openModal('Sample case created', `<p>Case reference <strong>${id}</strong></p><p>Category: ${safe(choice)}</p>${statusNote('Only shown in this preview. No report was sent to MTK or any authority.')}`);
+    notify(`${id} created in the demo.`);
+  },
+  case:() => openModal('MTK-DEMO-014 · Pack mismatch', `<div class="case-detail"><div class="amount-line"><span>Reported by</span><strong>Sample guest</strong></div><div class="amount-line"><span>Batch</span><strong>A73G</strong></div><div class="amount-line"><span>Complaint status</span>${badge('Received')}</div><div class="amount-line"><span>Precautionary hold</span>${badge('Active','warn')}</div><div class="amount-line"><span>Refund</span>${badge('Not initiated')}</div><div class="amount-line"><span>Outside referral</span>${badge('Not filed')}</div></div>${statusNote('The report starts a review. It does not establish wrongdoing or product authenticity.')}`),
+  'refund-case':() => openModal('MTK-DEMO-011 · Refund question', `<p>Customer requested a refund review. In a live system, verify the original payment and any previous refunds before asking an independent approver.</p><p>${badge('No refund issued')}</p>`),
+  catalog:() => openModal('Catalog submission · sample', `<p><strong>Pack photo from Gulberg branch</strong></p><div class="case-detail"><div class="amount-line"><span>Image</span>${badge('Private staging','warn')}</div><div class="amount-line"><span>Exact pack identity</span>${badge('Needs review')}</div><div class="amount-line"><span>Reuse rights</span>${badge('Not checked')}</div><div class="amount-line"><span>Public listing</span>${badge('Not published')}</div></div>${statusNote('A barcode match or approved photo is not proof of authenticity.')}`)
+};
+document.addEventListener('click', event => {
+  const control = event.target.closest('button');
+  if (!control || control.disabled) return;
+  if (control.dataset.view) setView(control.dataset.view);
+  else if (Object.hasOwn(actions, control.dataset.action)) actions[control.dataset.action](control);
+});
+$('pos-search').addEventListener('input',renderSearch);
+$('market-search').addEventListener('input',renderMarket);
+$('pos-search').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    const query = $('pos-search').value.trim(), results = find(query);
+    const exact = items.find(p => p.code === query);
+    if (exact || (query && results.length === 1)) addItem((exact || results[0]).id,true);
+    else if (query && results.length) $('pos-results').querySelector('button')?.focus();
+    else if (query) notify('No sample item matches this scan.');
+  } else if (event.key === 'ArrowDown' && !$('pos-results').hidden) {
+    const first = $('pos-results').querySelector('button');
+    if (first) { event.preventDefault(); first.focus(); }
+  }
+});
+$('pos-results').addEventListener('keydown', event => {
+  if (!['ArrowDown','ArrowUp','Escape'].includes(event.key)) return;
+  const buttons = [...$('pos-results').querySelectorAll('button')];
+  const next = buttons.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+  event.preventDefault();
+  if (event.key === 'Escape' || next < 0) $('pos-search').focus();
+  else if (next < buttons.length) buttons[next].focus();
+});
+document.addEventListener('keydown', event => {
+  if (modal.open || state.view !== 'pos' || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing || event.repeat) return;
+  const key = event.key.toLowerCase();
+  if (!['s','p','h'].includes(key)) return;
+  event.preventDefault();
+  if (key === 's') $('pos-search').focus();
+  if (key === 'p') reviewSale();
+  if (key === 'h') actions.hold();
+});
+$('quick-picks').innerHTML = items.slice(0,2).map(p => buttonItem(p,'+')).join('');
+renderBasket(); renderMarket(); syncView(); setView('pos',false);
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "@mtk/pos",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "start": "next start --port 3100",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noUnusedLocals --noUnusedParameters",
+    "test": "echo \"pos: covered by package tests and e2e\""
+  },
+  "dependencies": {
+    "@mtk/domain": "workspace:*",
+    "@mtk/server": "workspace:*",
+    "@mtk/sync": "workspace:*",
+    "@mtk/ui": "workspace:*",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}

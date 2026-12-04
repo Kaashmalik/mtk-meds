@@ -1,0 +1,469 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { LIFECYCLE_TRANSITIONS, formatPKR, type AdminRole, type TenantLifecycle } from "@mtk/domain";
+import type { BillingDocument, BillingSummary } from "@mtk/server";
+
+interface Tenant {
+  id: string; name: string; lifecycle: TenantLifecycle; lifecycleReason: string | null; licenceNumber: string | null;
+  licenceValidUntil: string | null; licenceVerifiedAt: string | null; subscriptionState: string | null; planId: string | null; periodEnd: string | null;
+}
+interface Approval { id: string; action: string; tenantId: string | null; payload: Record<string, unknown>; reason: string; requestedBy: string; approvedBy: string | null; status: string; createdAt: string; result: unknown }
+interface Flag { key: string; description: string; enabled: boolean; killed: boolean; rolloutPercent: number }
+interface Override { flagKey: string; scope: string; scopeId: string; enabled: boolean }
+interface Health { tenantId: string; tenantName: string; lifecycle: string; subscriptionState: string | null; devices: number; silentDevices: number; pendingBills: number; oldestPendingAt: string | null; openConflicts: number; lastSeenAt: string | null }
+interface AdminData {
+  me: { userId: string; role: AdminRole; demo: boolean };
+  tenants: Tenant[]; approvals: Approval[]; flags: Flag[]; overrides: Override[]; health: Health[];
+  myAccess: { id: string; tenantId: string; reason: string; approvedAt: string | null; expiresAt: string | null; revokedAt: string | null }[];
+  audit: { id: number; actor: string | null; action: string; tenantId: string | null; reason: string; createdAt: string }[];
+  billing: { summary: BillingSummary; documents: BillingDocument[] } | null;
+  aliases: { id: number; alias: string; brand: string; strength: string; created_at: string }[];
+  exports: { id: string; status: string; createdAt: string; tenantName: string }[];
+  templates: { template: string; lang: "en" | "ur"; subject: string; body: string; version: number }[];
+  plans: { id: string; version: number; name: string; pricePaisa: number; cycle: string; limits: Record<string, number> }[];
+}
+
+/** Record a payment against an unpaid invoice, with optional proof upload. */
+/** Onboard a pharmacy: owner invited by e-mail, trial started, first till created (its ID goes to the owner). */
+function NewPharmacyForm({ plans, onDone }: { plans: { id: string; name: string }[]; onDone: () => Promise<void> }) {
+  const [f, setF] = useState({ name: "", ownerEmail: "", branch: "Main branch", city: "", planId: plans[0]?.id ?? "core", tillName: "Counter till 1", reason: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ name: string; deviceId: string; ownerEmail: string; ownerInvited: boolean } | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "createTenant", ...f }) });
+      const out = (await res.json()) as { error?: string; result?: { deviceId: string; ownerInvited: boolean } };
+      if (!res.ok || !out.result) { setError(out.error ?? "could not create the pharmacy"); return; }
+      setCreated({ name: f.name, deviceId: out.result.deviceId, ownerEmail: f.ownerEmail, ownerInvited: out.result.ownerInvited });
+      setF({ ...f, name: "", ownerEmail: "", city: "", reason: "" });
+      await onDone();
+    } catch { setError("No connection."); } finally { setBusy(false); }
+  }
+
+  return (
+    <details className="panel pad">
+      <summary><strong>New pharmacy</strong></summary>
+      <form className="stack" onSubmit={(e) => void submit(e)}>
+        <div className="form-row">
+          <div className="field"><label htmlFor="np-name">Pharmacy name</label><input id="np-name" required minLength={2} maxLength={120} value={f.name} onChange={set("name")} /></div>
+          <div className="field"><label htmlFor="np-owner">Owner&apos;s e-mail</label><input id="np-owner" type="email" required value={f.ownerEmail} onChange={set("ownerEmail")} /></div>
+        </div>
+        <div className="form-row">
+          <div className="field"><label htmlFor="np-branch">First branch</label><input id="np-branch" maxLength={80} value={f.branch} onChange={set("branch")} /></div>
+          <div className="field"><label htmlFor="np-city">City</label><input id="np-city" maxLength={80} value={f.city} onChange={set("city")} /></div>
+          <div className="field"><label htmlFor="np-plan">Plan (trial first)</label>
+            <select id="np-plan" value={f.planId} onChange={set("planId")}>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div className="field"><label htmlFor="np-till">First till</label><input id="np-till" maxLength={60} value={f.tillName} onChange={set("tillName")} /></div>
+        </div>
+        <div className="field"><label htmlFor="np-reason">Reason (audit log)</label>
+          <input id="np-reason" required minLength={3} maxLength={500} value={f.reason} onChange={set("reason")} placeholder="Pilot agreement signed 2026-12-04" /></div>
+        <p className="muted">The pharmacy starts in onboarding. Record and verify its licence before moving it to pilot or live.</p>
+        {error && <p className="notice block" role="alert">{error}</p>}
+        <button type="submit" className="btn primary" disabled={busy}>{busy ? "Creating…" : "Create pharmacy"}</button>
+      </form>
+      {created && (
+        <div className="notice ok" role="status">
+          <p><strong>{created.name}</strong> created. {created.ownerInvited
+            ? <>An invitation went to <span dir="ltr">{created.ownerEmail}</span> to choose a password.</>
+            : <><span dir="ltr">{created.ownerEmail}</span> already had an account and signs in with it.</>}</p>
+          <p>Give the owner this Till ID for their first counter computer: <code style={{ userSelect: "all" }}>{created.deviceId}</code></p>
+        </div>
+      )}
+    </details>
+  );
+}
+
+function PayForm({ invoiceId, onDone }: { invoiceId: string; onDone: (body: Record<string, unknown>) => Promise<void> }) {
+  const [method, setMethod] = useState("bank_transfer");
+  const [reference, setReference] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  async function submit() {
+    setErr(null);
+    let proofPath: string | null = null;
+    if (file) {
+      const fd = new FormData(); fd.append("file", file);
+      const r = await fetch("/api/admin/proof", { method: "POST", body: fd });
+      const out = await r.json();
+      if (!r.ok) { setErr(out.error); return; }
+      proofPath = out.path;
+    }
+    await onDone({ action: "payInvoice", id: invoiceId, method, reference, proofPath });
+  }
+  return (
+    <form className="form-row" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <div className="field"><label htmlFor={`m-${invoiceId}`}>Method</label>
+        <select id={`m-${invoiceId}`} value={method} onChange={(e) => setMethod(e.target.value)}>
+          <option value="bank_transfer">Bank transfer</option><option value="raast">Raast</option><option value="cash">Cash</option>
+        </select></div>
+      <div className="field"><label htmlFor={`r-${invoiceId}`}>Reference</label>
+        <input id={`r-${invoiceId}`} value={reference} onChange={(e) => setReference(e.target.value)} required minLength={3} /></div>
+      <div className="field"><label htmlFor={`p-${invoiceId}`}>Proof (JPG, PNG, PDF)</label>
+        <input id={`p-${invoiceId}`} type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+      <button type="submit" className="btn small primary" disabled={reference.trim().length < 3}>Record payment</button>
+      {err && <span className="notice block" role="alert">{err}</span>}
+    </form>
+  );
+}
+
+function TemplateEditor({ t, onSave }: { t: AdminData["templates"][number]; onSave: (body: Record<string, unknown>) => Promise<void> }) {
+  const [subject, setSubject] = useState(t.subject);
+  const [body, setBody] = useState(t.body);
+  const dir = t.lang === "ur" ? "rtl" : "ltr";
+  return (
+    <li className="stack">
+      <span><strong>{t.template}</strong> · {t.lang === "ur" ? "Urdu" : "English"} · v{t.version}</span>
+      <input aria-label={`${t.template} ${t.lang} subject`} lang={t.lang} dir={dir} value={subject} onChange={(e) => setSubject(e.target.value)} />
+      <textarea aria-label={`${t.template} ${t.lang} text`} lang={t.lang} dir={dir} rows={3} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} />
+      <span className="actions"><button type="button" className="btn small" disabled={subject === t.subject && body === t.body}
+        onClick={() => void onSave({ action: "saveTemplate", template: t.template, lang: t.lang, subject, body })}>Save</button>
+        <span className="muted">Placeholders: {"{{pharmacy}} {{periodEnd}} {{sellUntil}} {{amount}} {{receipt}}"}</span></span>
+    </li>
+  );
+}
+
+const DEMO_ADMINS = ["super_admin", "super_admin_2", "billing", "support", "verification", "safety_officer", "auditor"];
+const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-PK") : "—");
+const short = (id: string | null) => (id ? id.slice(0, 8) : "—");
+
+/** Two-person actions an admin can start from a pharmacy row, with the payload they need. */
+const TENANT_REQUESTS: { kind: string; label: string; ask?: { key: string; prompt: string } }[] = [
+  { kind: "subscription.suspend", label: "Suspend subscription" },
+  { kind: "subscription.reactivate", label: "Reactivate subscription" },
+  { kind: "subscription.comp_period", label: "Give free days", ask: { key: "days", prompt: "How many free days?" } },
+  { kind: "subscription.custom_price", label: "Custom price", ask: { key: "pricePaisa", prompt: "Monthly price in rupees?" } },
+  { kind: "tenant.bulk_export", label: "Full export" },
+  { kind: "support.break_glass", label: "Break-glass access", ask: { key: "minutes", prompt: "Minutes (max 240)?" } },
+  { kind: "tenant.delete", label: "Archive pharmacy" },
+];
+
+export default function AdminPage() {
+  const [data, setData] = useState<AdminData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [flagForm, setFlagForm] = useState({ key: "", description: "", enabled: false, rolloutPercent: 0 });
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/admin", { cache: "no-store" });
+    if (res.status === 401) { window.location.assign("/admin/login"); return; }
+    const out = await res.json();
+    if (!res.ok) { setError(out.error ?? `server responded ${res.status}`); return; }
+    setData(out); setError(null);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function act(body: Record<string, unknown>, done = "Done") {
+    const res = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await res.json();
+    setMsg(res.ok ? { ok: true, text: out.result && typeof out.result === "object" ? `${done}: ${JSON.stringify(out.result)}` : done } : { ok: false, text: out.error });
+    await load();
+  }
+  const reason = (what: string) => {
+    const r = window.prompt(`Reason for ${what} (required, written to the audit log)`);
+    return r && r.trim().length >= 3 ? r.trim() : null;
+  };
+
+  async function startRequest(kind: string, tenantId: string | null, ask?: { key: string; prompt: string }, extra: Record<string, unknown> = {}) {
+    const payload: Record<string, unknown> = { ...extra };
+    if (ask) {
+      const v = window.prompt(ask.prompt);
+      if (!v || !Number.isFinite(Number(v)) || Number(v) <= 0) return;
+      payload[ask.key] = ask.key === "pricePaisa" ? Math.round(Number(v) * 100) : Math.round(Number(v));
+    }
+    const r = reason(kind); if (!r) return;
+    await act({ action: "requestApproval", kind, tenantId, payload, reason: r }, "Request created — a second admin must approve");
+  }
+
+  async function switchAdmin(admin: string) {
+    await fetch("/api/admin/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin }) });
+    setMsg(null); await load();
+  }
+  async function signOut() {
+    await fetch("/api/admin/auth/logout", { method: "POST" });
+    window.location.assign("/admin/login");
+  }
+
+  const role = data?.me.role;
+  const is = (...r: AdminRole[]) => !!role && r.includes(role);
+  const tenantName = (id: string | null) => data?.tenants.find((t) => t.id === id)?.name ?? short(id);
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <strong className="brand">MTK Meds · Admin</strong>
+        <span className="role">
+          {data?.me.demo ? (
+            <>
+              <label htmlFor="demo-admin" className="muted">Demo admin</label>
+              <select id="demo-admin" onChange={(e) => void switchAdmin(e.target.value)} defaultValue="">
+                <option value="" disabled>{role}</option>
+                {DEMO_ADMINS.map((a) => <option key={a} value={a}>{a.replace(/_/g, " ")}</option>)}
+              </select>
+            </>
+          ) : <span className="pill neutral">{role?.replace(/_/g, " ")}</span>}
+          <button type="button" className="btn small" onClick={() => void signOut()}>Sign out</button>
+        </span>
+      </header>
+      <main className="stack pad">
+        <h1>Control plane</h1>
+        {error && <p className="notice block" role="alert">{error}</p>}
+        {msg && <p className={`notice ${msg.ok ? "ok" : "block"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p>}
+
+        {data && data.health.length > 0 && (
+          <section className="panel pad">
+            <h2>Platform health</h2>
+            <table className="admin-table">
+              <thead><tr><th scope="col">Pharmacy</th><th scope="col">State</th><th scope="col">Tills</th><th scope="col">Silent tills</th><th scope="col">Unsynced bills</th><th scope="col">Oldest unsynced</th><th scope="col">Review queue</th><th scope="col">Last seen</th></tr></thead>
+              <tbody>
+                {data.health.map((h) => (
+                  <tr key={h.tenantId}>
+                    <td>{h.tenantName}</td><td>{h.lifecycle} · {h.subscriptionState ?? "no plan"}</td><td>{h.devices}</td>
+                    <td>{h.silentDevices > 0 ? <span className="pill warn">{h.silentDevices}</span> : 0}</td>
+                    <td>{h.pendingBills}</td><td>{fmt(h.oldestPendingAt)}</td>
+                    <td>{h.openConflicts > 0 ? <span className="pill block">{h.openConflicts}</span> : 0}</td><td>{fmt(h.lastSeenAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {data?.billing && (
+          <section className="panel pad">
+            <h2>Billing</h2>
+            <div className="tiles">
+              <div className="tile"><span className="muted">MRR</span><strong>{formatPKR(data.billing.summary.mrrPaisa)}</strong></div>
+              <div className="tile"><span className="muted">Revenue at risk</span><strong>{formatPKR(data.billing.summary.revenueAtRiskPaisa)}</strong></div>
+              <div className="tile"><span className="muted">Unpaid invoices</span><strong>{data.billing.summary.unpaidInvoices}</strong></div>
+              <div className="tile"><span className="muted">Churned (30 days)</span><strong>{data.billing.summary.churnedLast30Days}</strong></div>
+              <div className="tile"><span className="muted">Failed notices (7 days)</span><strong>{data.billing.summary.failedNoticesLast7Days}</strong></div>
+              {Object.entries(data.billing.summary.counts).map(([k, n]) => <div key={k} className="tile"><span className="muted">{k}</span><strong>{n}</strong></div>)}
+            </div>
+            {([["Expiring this week", data.billing.summary.expiringThisWeek], ["In grace", data.billing.summary.inGrace], ["Restricted", data.billing.summary.restricted]] as const).map(([label, list]) => (
+              <p key={label}><strong>{label}:</strong> {list.length ? list.map((x) => `${x.name} (${x.periodEnd})`).join(", ") : "none"}</p>
+            ))}
+            <h3>Documents</h3>
+            <ul className="list">
+              {data.billing.documents.map((d) => (
+                <li key={d.id} className="stack">
+                  <span><strong>{d.number}</strong> · {d.kind.replace("_", " ")} · {d.tenantName} · {formatPKR(d.amountPaisa)}
+                    {d.status && ` · ${d.status}`}{d.periodStart && ` · ${d.periodStart} → ${d.periodEnd}`}{d.coveredUntil && ` · paid until ${d.coveredUntil}`}{" "}
+                    <a href={`/doc?id=${d.id}`} target="_blank" rel="noopener">Print</a></span>
+                  {d.kind === "invoice" && is("billing") && d.status === "issued" && <>
+                    <PayForm invoiceId={d.id} onDone={(body) => act(body, "Payment recorded")} />
+                    <span className="actions"><button type="button" className="btn small" onClick={() => { const r = reason("voiding"); if (r) void act({ action: "voidInvoice", id: d.id, reason: r }, "Voided"); }}>Void</button></span>
+                  </>}
+                  {d.kind === "invoice" && is("billing") && d.status === "paid" && (
+                    <span className="actions"><button type="button" className="btn small" onClick={() => {
+                      const rupees = Number(window.prompt("Credit amount in rupees")); if (!(rupees > 0)) return;
+                      const r = reason("the credit note"); if (r) void act({ action: "creditNote", id: d.id, amountPaisa: Math.round(rupees * 100), reason: r }, "Credit note issued");
+                    }}>Credit note</button></span>
+                  )}
+                </li>
+              ))}
+              {data.billing.documents.length === 0 && <li className="muted">No documents yet.</li>}
+            </ul>
+          </section>
+        )}
+
+        {data && is("verification", "super_admin") && <NewPharmacyForm plans={data.plans} onDone={load} />}
+
+        <section className="panel pad">
+          <h2>Pharmacies</h2>
+          <ul className="list">
+            {data?.tenants.map((t) => {
+              const moves = Object.keys(LIFECYCLE_TRANSITIONS[t.lifecycle] ?? {}) as TenantLifecycle[];
+              return (
+                <li key={t.id} className="stack">
+                  <span>
+                    <strong>{t.name}</strong> <span className="pill neutral">{t.lifecycle}</span>{" "}
+                    {t.subscriptionState && <span className="pill neutral">{t.planId} · {t.subscriptionState} · paid to {t.periodEnd}</span>}<br />
+                    <span className="muted">
+                      Licence {t.licenceNumber ?? "not recorded"} · valid to {t.licenceValidUntil ?? "—"} · {t.licenceVerifiedAt ? `verified ${fmt(t.licenceVerifiedAt)}` : "not verified"}
+                      {t.lifecycleReason && ` · last change: ${t.lifecycleReason}`} · <code>{t.id}</code>
+                    </span>
+                  </span>
+                  <span className="actions">
+                    {is("verification", "super_admin") && (
+                      <button type="button" className="btn small" onClick={() => {
+                        const n = window.prompt("Licence number", t.licenceNumber ?? ""); if (!n) return;
+                        const d = window.prompt("Valid until (YYYY-MM-DD)", t.licenceValidUntil ?? ""); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+                        const r = reason("licence verification"); if (r) void act({ action: "verifyLicence", tenantId: t.id, licenceNumber: n, validUntil: d, reason: r }, "Licence recorded");
+                      }}>Record licence</button>
+                    )}
+                    {moves.map((to) => (
+                      <button key={to} type="button" className="btn small" onClick={() => {
+                        const r = reason(`moving ${t.name} to ${to}`); if (r) void act({ action: "lifecycle", tenantId: t.id, to, reason: r }, `Moved to ${to}`);
+                      }}>→ {to}</button>
+                    ))}
+                    {is("billing", "super_admin") && (
+                      <button type="button" className="btn small" onClick={() => {
+                        const p = window.prompt(`New plan (${data.plans.map((x) => `${x.id} ${formatPKR(x.pricePaisa)}/${x.cycle}`).join(", ")})`); if (!p) return;
+                        const r = reason("the plan change"); if (r) void act({ action: "changePlan", tenantId: t.id, planId: p.trim(), reason: r }, "Plan changed");
+                      }}>Change plan</button>
+                    )}
+                    {is("billing") && (
+                      <button type="button" className="btn small" onClick={() => {
+                        const c = Number(window.prompt("How many billing cycles?", "1")); if (!(c >= 1 && c <= 12)) return;
+                        void act({ action: "issueInvoice", tenantId: t.id, cycles: c }, "Invoice issued");
+                      }}>Issue invoice</button>
+                    )}
+                    {is("support", "super_admin") && (
+                      <button type="button" className="btn small" onClick={() => {
+                        const m = Number(window.prompt("Minutes of access to ask the owner for (5–240)", "30")); if (!(m >= 5 && m <= 240)) return;
+                        const r = reason("support access"); if (r) void act({ action: "requestSupport", tenantId: t.id, minutes: m, reason: r }, "Asked the owner — access starts when they allow it");
+                      }}>Ask for support access</button>
+                    )}
+                    {TENANT_REQUESTS.map((x) => (
+                      <button key={x.kind} type="button" className="btn small" onClick={() => void startRequest(x.kind, t.id, x.ask)}>{x.label}</button>
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="panel pad">
+          <h2>Two-person approvals</h2>
+          <p className="muted">Nobody can approve their own request. After approval, the requester or approver runs it; approvals lapse after 7 days.</p>
+          <div className="actions">
+            <button type="button" className="btn small" onClick={() => {
+              const planId = window.prompt("Plan id (core, professional, chain)"); if (!planId) return;
+              const rupees = Number(window.prompt("New monthly price in rupees")); if (!(rupees > 0)) return;
+              void startRequest("plan.price_change", null, undefined, { planId, pricePaisa: Math.round(rupees * 100) });
+            }}>Change a plan price</button>
+            <button type="button" className="btn small" onClick={() => {
+              const key = window.prompt("Setting (e.g. safety_staleness_hours)"); if (!key) return;
+              const raw = window.prompt("New value (JSON)"); if (raw === null) return;
+              try { void startRequest("config.global_change", null, undefined, { key, value: JSON.parse(raw) }); } catch { setMsg({ ok: false, text: "Value must be valid JSON" }); }
+            }}>Change a global setting</button>
+            <button type="button" className="btn small" onClick={() => {
+              const packId = window.prompt("Trade pack id to recall"); if (!packId) return;
+              const batch = window.prompt("Batch (leave empty for every batch)") ?? "";
+              void startRequest("safety.recall_broadcast", null, undefined, batch.trim() ? { packId, batch: batch.trim() } : { packId });
+            }}>Broadcast a recall</button>
+          </div>
+          <ul className="list">
+            {data?.approvals.map((a) => (
+              <li key={a.id}>
+                <span><span className={`pill ${a.status === "pending" ? "warn" : a.status === "rejected" ? "block" : "ok"}`}>{a.status}</span>{" "}
+                  <strong>{a.action}</strong> · {a.tenantId ? tenantName(a.tenantId) : "platform"} · <span dir="auto">{a.reason}</span><br />
+                  <span className="muted">{fmt(a.createdAt)} · by {a.requestedBy === data.me.userId ? "you" : short(a.requestedBy)} · {JSON.stringify(a.payload)}{a.result ? ` → ${JSON.stringify(a.result)}` : ""}</span></span>
+                <span className="actions">
+                  {a.status === "pending" && is("super_admin") && a.requestedBy !== data.me.userId && <>
+                    <button type="button" className="btn small" onClick={() => { const r = reason("rejecting"); if (r) void act({ action: "reject", id: a.id, reason: r }, "Rejected"); }}>Reject</button>
+                    <button type="button" className="btn small primary" onClick={() => void act({ action: "approve", id: a.id }, "Approved")}>Approve</button>
+                  </>}
+                  {a.status === "pending" && a.requestedBy === data.me.userId && <span className="muted">Waiting for a second admin</span>}
+                  {a.status === "approved" && (a.requestedBy === data.me.userId || a.approvedBy === data.me.userId) && (
+                    <button type="button" className="btn small primary" onClick={() => { if (window.confirm(`Run ${a.action} now?`)) void act({ action: "execute", id: a.id }, "Executed"); }}>Run now</button>
+                  )}
+                </span>
+              </li>
+            ))}
+            {data && data.approvals.length === 0 && <li className="muted">No requests.</li>}
+          </ul>
+        </section>
+
+        <section className="panel pad">
+          <h2>Feature flags</h2>
+          <ul className="list">
+            {data?.flags.map((f) => (
+              <li key={f.key}>
+                <span><strong>{f.key}</strong> {f.killed ? <span className="pill block">Killed</span> : f.enabled ? <span className="pill ok">On</span> : <span className="pill neutral">Off</span>}{" "}
+                  {f.rolloutPercent > 0 && <span className="pill neutral">rollout {f.rolloutPercent}%</span>}<br />
+                  <span className="muted">{f.description} · overrides: {data.overrides.filter((o) => o.flagKey === f.key).map((o) => `${o.scope}:${o.scope === "tenant" ? tenantName(o.scopeId) : o.scopeId}=${o.enabled ? "on" : "off"}`).join(", ") || "none"}</span></span>
+                <span className="actions">
+                  {is("super_admin", "safety_officer") && (
+                    <button type="button" className={`btn small ${f.killed ? "" : "danger"}`} onClick={() => { const r = reason(f.killed ? "lifting the kill switch" : "killing this feature"); if (r) void act({ action: "kill", key: f.key, killed: !f.killed, reason: r }, f.killed ? "Kill switch lifted" : "Feature killed everywhere"); }}>
+                      {f.killed ? "Lift kill switch" : "Kill switch"}</button>
+                  )}
+                  {is("super_admin") && (
+                    <button type="button" className="btn small" onClick={() => {
+                      const scope = window.prompt("Override scope: plan, tenant or branch"); if (!scope || !["plan", "tenant", "branch"].includes(scope)) return;
+                      const scopeId = window.prompt(`${scope} id`); if (!scopeId) return;
+                      const v = window.prompt("on, off, or clear"); if (!v || !["on", "off", "clear"].includes(v)) return;
+                      void act({ action: "setOverride", key: f.key, scope, scopeId: scopeId.trim(), enabled: v === "clear" ? null : v === "on" }, "Override saved");
+                    }}>Override</button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {is("super_admin") && (
+            <form className="form-row" onSubmit={(e) => { e.preventDefault(); void act({ action: "saveFlag", ...flagForm }, "Flag saved"); }}>
+              <div className="field"><label htmlFor="fk">Key</label><input id="fk" value={flagForm.key} pattern="[a-z][a-z0-9_.]{2,60}" onChange={(e) => setFlagForm({ ...flagForm, key: e.target.value })} /></div>
+              <div className="field grow"><label htmlFor="fd">Description</label><input id="fd" value={flagForm.description} onChange={(e) => setFlagForm({ ...flagForm, description: e.target.value })} /></div>
+              <div className="field"><label htmlFor="fr">Rollout %</label><input id="fr" type="number" min={0} max={100} value={flagForm.rolloutPercent} onChange={(e) => setFlagForm({ ...flagForm, rolloutPercent: Number(e.target.value) })} /></div>
+              <label className="actions"><input type="checkbox" checked={flagForm.enabled} onChange={(e) => setFlagForm({ ...flagForm, enabled: e.target.checked })} /> On for everyone</label>
+              <button type="submit" className="btn" disabled={!flagForm.key}>Save flag</button>
+            </form>
+          )}
+        </section>
+
+        {data && data.exports.length > 0 && (
+          <section className="panel pad">
+            <h2>Full exports</h2>
+            <ul className="list">
+              {data.exports.map((x) => (
+                <li key={x.id}><span>{x.tenantName} · {fmt(x.createdAt)} · {x.status}</span>
+                  {x.status === "ready" && <a className="btn small" href={`/api/export/${x.id}`}>Download</a>}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data && data.aliases.length > 0 && (
+          <section className="panel pad">
+            <h2>Search aliases to review</h2>
+            <p className="muted">Spellings staff typed before choosing a pack. Approving adds the alias to every pharmacy&apos;s search.</p>
+            <ul className="list">
+              {data.aliases.map((a) => (
+                <li key={a.id}><span>&ldquo;{a.alias}&rdquo; → <strong>{a.brand} {a.strength}</strong></span>
+                  <span className="actions"><button type="button" className="btn small" onClick={() => void act({ action: "reviewAlias", id: a.id, approve: false }, "Rejected")}>Reject</button>
+                    <button type="button" className="btn small primary" onClick={() => void act({ action: "reviewAlias", id: a.id, approve: true }, "Alias approved")}>Approve</button></span></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data && data.templates.length > 0 && (
+          <section className="panel pad">
+            <h2>Notice templates</h2>
+            <p className="muted">Sent by SMS, e-mail and in-app. Never include medicine or patient details.</p>
+            <ul className="list">{data.templates.map((t) => <TemplateEditor key={`${t.template}-${t.lang}-${t.version}`} t={t} onSave={(b) => act(b, "Template saved")} />)}</ul>
+          </section>
+        )}
+
+        {data && data.myAccess.length > 0 && (
+          <section className="panel pad">
+            <h2>My support access</h2>
+            <ul className="list">
+              {data.myAccess.map((e) => (
+                <li key={e.id}><span>{tenantName(e.tenantId)} · <span dir="auto">{e.reason}</span></span>
+                  <span className="muted">{e.revokedAt ? "ended" : e.approvedAt ? `until ${fmt(e.expiresAt)}` : "waiting for the owner"}</span></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data && data.audit.length > 0 && (
+          <section className="panel pad">
+            <h2>Audit log</h2>
+            <table className="admin-table">
+              <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Pharmacy</th><th scope="col">Reason</th></tr></thead>
+              <tbody>{data.audit.map((a) => <tr key={a.id}><td>{fmt(a.createdAt)}</td><td>{a.actor ? short(a.actor) : "system"}</td><td>{a.action}</td><td>{a.tenantId ? tenantName(a.tenantId) : "—"}</td><td dir="auto">{a.reason}</td></tr>)}</tbody>
+            </table>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

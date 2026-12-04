@@ -1,0 +1,180 @@
+-- MTK database gate tests. Any failed assertion raises and stops psql (ON_ERROR_STOP).
+\set ON_ERROR_STOP on
+begin;
+
+-- ---------- fixtures (as superuser) ----------
+insert into auth.users values
+  ('00000000-0000-0000-0000-0000000000a1'), -- owner A
+  ('00000000-0000-0000-0000-0000000000a2'), -- cashier A
+  ('00000000-0000-0000-0000-0000000000b1'), -- owner B
+  ('00000000-0000-0000-0000-0000000000f1'), -- support admin
+  ('00000000-0000-0000-0000-0000000000f2'), -- super admin 1
+  ('00000000-0000-0000-0000-0000000000f3'), -- super admin 2
+  ('00000000-0000-0000-0000-0000000000f4'); -- billing admin
+insert into public.platform_admins values
+  ('00000000-0000-0000-0000-0000000000f1', 'support', true, now()),
+  ('00000000-0000-0000-0000-0000000000f2', 'super_admin', true, now()),
+  ('00000000-0000-0000-0000-0000000000f3', 'super_admin', true, now()),
+  ('00000000-0000-0000-0000-0000000000f4', 'billing', true, now());
+insert into public.tenants (id, name) values
+  ('10000000-0000-0000-0000-00000000000a', 'Pharmacy A'),
+  ('10000000-0000-0000-0000-00000000000b', 'Pharmacy B');
+insert into public.branches (id, tenant_id, name) values
+  ('20000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'A Main'),
+  ('20000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', 'B Main');
+insert into public.memberships (user_id, tenant_id, role) values
+  ('00000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-00000000000a', 'owner'),
+  ('00000000-0000-0000-0000-0000000000a2', '10000000-0000-0000-0000-00000000000a', 'cashier'),
+  ('00000000-0000-0000-0000-0000000000b1', '10000000-0000-0000-0000-00000000000b', 'owner');
+insert into public.devices (id, tenant_id, branch_id, name) values
+  ('30000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Till A1'),
+  ('30000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Till B1');
+insert into public.medicine_identities (id, ingredients, strength, form) values
+  ('40000000-0000-0000-0000-000000000001', '{paracetamol}', '500 mg', 'tablet');
+insert into public.trade_packs (id, identity_id, brand, manufacturer, conversion, codes, source_ref) values
+  ('50000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'Example', 'Maker',
+   '{"version":1,"levels":[]}', '{0012345678905}', 'rights-ledger:demo');
+insert into public.lots (id, tenant_id, branch_id, pack_id, batch, expiry) values
+  ('60000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a',
+   '50000000-0000-0000-0000-000000000001', 'A-1', '2027-12-31'),
+  ('60000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b',
+   '50000000-0000-0000-0000-000000000001', 'B-1', '2027-12-31');
+insert into public.stock_movements (tenant_id, lot_id, qty_delta, reason) values
+  ('10000000-0000-0000-0000-00000000000a', '60000000-0000-0000-0000-00000000000a', 100, 'receipt');
+insert into public.subscriptions (id, tenant_id, plan_id, plan_version, period_end, is_trial, state) values
+  ('70000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'core', 1, '2026-12-31', false, 'active');
+
+create function pg_temp.act_as(uid text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', uid, true);
+  execute 'set local role authenticated';
+end $$;
+create function pg_temp.assert(ok boolean, msg text) returns void language plpgsql as $$
+begin if not coalesce(ok, false) then raise exception 'ASSERTION FAILED: %', msg; end if; end $$;
+
+-- ---------- 1. tenant isolation ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.assert((select count(*) from public.lots) = 1, 'owner A sees only tenant A lots');
+select pg_temp.assert((select count(*) from public.tenants) = 1, 'owner A sees only tenant A');
+select pg_temp.assert(not exists (select 1 from public.lots where tenant_id = '10000000-0000-0000-0000-00000000000b'), 'no cross-tenant lot read');
+do $$ begin
+  insert into public.lots (tenant_id, branch_id, pack_id, batch, expiry) values
+    ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', '50000000-0000-0000-0000-000000000001', 'X', '2028-01-01');
+  raise exception 'ASSERTION FAILED: owner A wrote into tenant B';
+exception when insufficient_privilege then null; end $$;
+reset role;
+
+-- ---------- 2. role limits ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
+do $$ begin
+  insert into public.offers (tenant_id, branch_id, pack_id, pack_price_paisa) values
+    ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-000000000001', 1);
+  raise exception 'ASSERTION FAILED: cashier changed prices';
+exception when insufficient_privilege then null; end $$;
+reset role;
+
+-- ---------- 3. append-only ledger ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
+do $$ begin
+  update public.stock_movements set qty_delta = 1;
+  raise exception 'ASSERTION FAILED: movement was edited by an app user';
+exception when insufficient_privilege then null; end $$;
+select pg_temp.assert((select on_hand from public.lot_balances) = 100, 'balance derived from ledger');
+reset role;
+-- second layer: even the database owner cannot edit or delete ledger rows
+do $$ begin
+  delete from public.stock_movements;
+  raise exception 'ASSERTION FAILED: movement deleted by superuser';
+exception when check_violation then null; end $$;
+
+-- ---------- 4. exactly-once ingestion ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.assert(public.ingest_operation('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a',
+  '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 1, 'sale.completed',
+  '{"total":36900,"lines":[],"tenders":[],"soldAt":"2026-12-04T10:00:00Z"}', repeat('a', 64)) ->> 'status' = 'applied', 'first delivery applied');
+select pg_temp.assert(public.ingest_operation('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a',
+  '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 1, 'sale.completed',
+  '{"total":36900,"lines":[],"tenders":[],"soldAt":"2026-12-04T10:00:00Z"}', repeat('a', 64)) ->> 'status' = 'duplicate', 'retry is a duplicate');
+select pg_temp.assert(public.ingest_operation('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a',
+  '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 1, 'sale.completed',
+  '{"total":1}', repeat('b', 64)) ->> 'status' = 'integrity_conflict', 'changed payload is a conflict');
+select pg_temp.assert(public.ingest_operation('80000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-00000000000a',
+  '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 1, 'sale.completed',
+  '{"total":5}', repeat('c', 64)) ->> 'status' = 'integrity_conflict', 'reused device sequence is a conflict');
+select pg_temp.assert((select count(*) from public.sales) = 1, 'exactly one sale posted');
+do $$ begin
+  update public.sales set total_paisa = 0;
+  raise exception 'ASSERTION FAILED: sale was edited by an app user';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  perform public.ingest_operation('80000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-00000000000a',
+    '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000b', 2, 'sale.completed', '{}', repeat('d', 64));
+  raise exception 'ASSERTION FAILED: foreign device accepted';
+exception when insufficient_privilege then null; end $$;
+reset role;
+
+do $$ begin
+  update public.sales set total_paisa = 0;
+  raise exception 'ASSERTION FAILED: sale edited by superuser';
+exception when check_violation then null; end $$;
+
+-- ---------- 5. admins have no silent access to tenant sales (D-19) ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.assert((select count(*) from public.sales) = 0, 'support admin cannot read sales');
+select pg_temp.assert((select count(*) from public.tenants) = 2, 'support admin can see tenants list');
+reset role;
+
+-- ---------- 6. subscription state machine (mirrors domain tests) ----------
+select pg_temp.assert(app.subscription_state('2026-12-31', false, null, '2026-12-01') = 'active', 'active');
+select pg_temp.assert(app.subscription_state('2026-12-31', false, null, '2026-12-17') = 'expiring', 'expiring at 14 days');
+select pg_temp.assert(app.subscription_state('2026-12-31', false, null, '2027-01-07') = 'grace', 'grace day 7');
+select pg_temp.assert(app.subscription_state('2026-12-31', false, null, '2027-01-08') = 'restricted', 'auto-off after grace');
+select pg_temp.assert(app.subscription_state('2026-12-31', false, null, '2027-03-09') = 'cancelled', 'cancelled after 60 days');
+select pg_temp.assert(app.subscription_state('2026-12-31', true, null, '2026-12-30') = 'trial', 'trial');
+select pg_temp.assert(app.run_subscription_job('2027-01-08') = 1, 'job changes state once');
+select pg_temp.assert(app.run_subscription_job('2027-01-08') = 0, 'job is idempotent');
+select pg_temp.assert((select state from public.subscriptions) = 'restricted', 'stored state is restricted');
+
+-- bills already made still sync while restricted (D-20)
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.assert(public.ingest_operation('80000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-00000000000a',
+  '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 2, 'sale.completed',
+  '{"total":100,"lines":[],"tenders":[],"soldAt":"2027-01-07T23:00:00Z"}', repeat('e', 64)) ->> 'status' = 'applied',
+  'offline bill made before auto-off still syncs');
+reset role;
+
+-- ---------- 7. payments: only billing; reactivates ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
+do $$ begin
+  perform public.record_subscription_payment('70000000-0000-0000-0000-00000000000a', 400000, 'raast', 'REF-1', 30);
+  raise exception 'ASSERTION FAILED: owner recorded own payment';
+exception when insufficient_privilege then null; end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f4');
+select public.record_subscription_payment('70000000-0000-0000-0000-00000000000a', 400000, 'raast', 'REF-1', 30);
+reset role;
+select pg_temp.assert((select state from public.subscriptions) in ('active', 'expiring'), 'payment reactivates instantly');
+select pg_temp.assert(exists (select 1 from public.admin_audit_log where action = 'subscription.payment'), 'payment audited');
+
+-- ---------- 8. two-person rule ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f2');
+insert into public.approval_requests (id, action, payload, reason) values
+  ('90000000-0000-0000-0000-000000000001', 'subscription.suspend', '{}', 'suspected fraud, see case 12');
+do $$ begin
+  perform public.approve_request('90000000-0000-0000-0000-000000000001');
+  raise exception 'ASSERTION FAILED: self-approval allowed';
+exception when insufficient_privilege then null; end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f3');
+select public.approve_request('90000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.assert((select status from public.approval_requests) = 'approved', 'second admin approved');
+
+-- ---------- 9. audit log is append-only ----------
+do $$ begin
+  delete from public.admin_audit_log;
+  raise exception 'ASSERTION FAILED: audit log deleted';
+exception when check_violation then null; end $$;
+
+select 'ALL DATABASE TESTS PASSED' as result;
+rollback;

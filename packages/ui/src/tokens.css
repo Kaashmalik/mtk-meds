@@ -1,0 +1,64 @@
+/* GENERATED from tokens.ts — do not edit by hand. */
+:root, [data-theme="light"] {
+  --mtk-canvas: #F8FAFC;
+  --mtk-surface: #FFFFFF;
+  --mtk-text: #0F172A;
+  --mtk-text-muted: #475569;
+  --mtk-cta-fill: #0F766E;
+  --mtk-cta-text: #FFFFFF;
+  --mtk-cta-hover: #115E59;
+  --mtk-focus: #0F766E;
+  --mtk-border: #64748B;
+  --mtk-status-success-fg: #065F46;
+  --mtk-status-success-bg: #D1FAE5;
+  --mtk-status-precaution-fg: #92400E;
+  --mtk-status-precaution-bg: #FEF3C7;
+  --mtk-status-block-fg: #991B1B;
+  --mtk-status-block-bg: #FEE2E2;
+  --mtk-status-neutral-fg: #334155;
+  --mtk-status-neutral-bg: #E2E8F0;
+}
+[data-theme="dark"] {
+  --mtk-canvas: #0B1220;
+  --mtk-surface: #111C2D;
+  --mtk-text: #F1F5F9;
+  --mtk-text-muted: #A7B6CA;
+  --mtk-cta-fill: #5EEAD4;
+  --mtk-cta-text: #042F2E;
+  --mtk-cta-hover: #99F6E4;
+  --mtk-focus: #5EEAD4;
+  --mtk-border: #8193AB;
+  --mtk-status-success-fg: #6EE7B7;
+  --mtk-status-success-bg: #11352B;
+  --mtk-status-precaution-fg: #FCD34D;
+  --mtk-status-precaution-bg: #3D2E12;
+  --mtk-status-block-fg: #FCA5A5;
+  --mtk-status-block-bg: #3F1D24;
+  --mtk-status-neutral-fg: #CBD5E1;
+  --mtk-status-neutral-bg: #243247;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --mtk-canvas: #0B1220;
+    --mtk-surface: #111C2D;
+    --mtk-text: #F1F5F9;
+    --mtk-text-muted: #A7B6CA;
+    --mtk-cta-fill: #5EEAD4;
+    --mtk-cta-text: #042F2E;
+    --mtk-cta-hover: #99F6E4;
+    --mtk-focus: #5EEAD4;
+    --mtk-border: #8193AB;
+    --mtk-status-success-fg: #6EE7B7;
+    --mtk-status-success-bg: #11352B;
+    --mtk-status-precaution-fg: #FCD34D;
+    --mtk-status-precaution-bg: #3D2E12;
+    --mtk-status-block-fg: #FCA5A5;
+    --mtk-status-block-bg: #3F1D24;
+    --mtk-status-neutral-fg: #CBD5E1;
+    --mtk-status-neutral-bg: #243247;
+  }
+}
+/* High contrast follows the OS: real borders and system colours, no shadow-only cues. */
+@media (forced-colors: active) {
+  :root { --mtk-border: CanvasText; --mtk-focus: Highlight; }
+}
