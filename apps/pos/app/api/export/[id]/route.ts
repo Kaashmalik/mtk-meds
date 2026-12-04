@@ -1,9 +1,7 @@
-import { createReadStream, existsSync } from "node:fs";
-import { join, normalize } from "node:path";
-import { Readable } from "node:stream";
 import { asUser } from "@mtk/server";
 import { getAdminSession } from "@/lib/admin";
-import { exportDir, getDb, getSessionUser } from "@/lib/server";
+import { getFile, signedDownload } from "@/lib/files";
+import { getDb, getSessionUser } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +24,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
   if (!row) return Response.json({ error: "not found" }, { status: 404 });
   if (row.status !== "ready" || !row.file_path) return Response.json({ error: "export is not ready" }, { status: 409 });
-  const root = normalize(exportDir());
-  const file = normalize(join(root, row.file_path));
-  if (!file.startsWith(root) || !existsSync(file)) return Response.json({ error: "file missing" }, { status: 410 });
-  return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream, {
-    headers: { "content-type": "application/json", "content-disposition": `attachment; filename="mtk-export-${id}.json"`, "cache-control": "no-store" },
+  const key = `exports/${row.file_path}`;
+  const filename = `mtk-export-${id}.json`;
+  // Object storage: a 60-second private link (exports can exceed serverless response limits).
+  const link = await signedDownload(key, filename).catch(() => null);
+  if (link) return new Response(null, { status: 303, headers: { location: link, "cache-control": "no-store" } });
+  const bytes = await getFile(key).catch(() => null);
+  if (!bytes) return Response.json({ error: "file missing" }, { status: 410 });
+  return new Response(bytes as unknown as BodyInit, {
+    headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" },
   });
 }

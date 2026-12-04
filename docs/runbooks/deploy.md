@@ -8,7 +8,7 @@
 | Item | Notes |
 |---|---|
 | Supabase project | Asymmetric JWT signing key (ES256/RS256) **in use** — HS256 tokens are refused by the app |
-| Container host with a persistent, encrypted volume | Railway, Render, Fly.io, a VPS… Prescriptions, exports and payment proofs are written to `/data`. Serverless hosts without a disk do not fit |
+| Host | **Vercel** (current: project `mtk-meds`, team `mtkcodex297`, region `icn1` next to the database) or any container host (Dockerfile). Prescriptions, payment proofs and exports go to the private Supabase Storage bucket `mtk-private` (`pnpm storage:setup`), so no server disk is needed |
 | Domain with HTTPS | e.g. `pos.mtkmeds.com`; cookies are `__Host-` + `Secure`, so plain HTTP will not sign in |
 | SMTP provider for Supabase Auth | Supabase's built-in mailer only sends to your own team and is rate-limited: invitations and password resets **need** custom SMTP (Authentication → Emails → SMTP) |
 | Operator machine | Node ≥ 22, pnpm 12, this repo, `.env.supabase.local` with `SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF` (git-ignored) |
@@ -46,7 +46,14 @@ See [`.env.example`](../../.env.example) for every variable. Copy the values int
 - **Password minimum:** 10 (set 4 December 2026, matches the app).
 - Sign-ups stay **enabled**: marketplace customers create their own accounts. Staff and owners are only ever *invited*.
 
-## 4. Build and run
+## 4a. Vercel (current production: https://mtk-meds.vercel.app)
+
+- Project root directory `apps/pos`; `apps/pos/vercel.json` pins region `icn1` (Seoul, same as Supabase) and installs from the repo root. pnpm 12 comes from `packageManager` via `ENABLE_EXPERIMENTAL_COREPACK=1`.
+- Environment (Production only; secrets marked *sensitive*): `MTK_AUTH_MODE`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MTK_ENTITLEMENT_PRIVATE_JWK`, `NEXT_PUBLIC_MTK_ENTITLEMENT_PUBLIC_JWK`, `MTK_JOB_SECRET`, `DATABASE_URL`, `DATABASE_CA_CERT` (the PEM text: functions cannot read repo files), `DATABASE_POOL_MAX=2`, `MTK_TRUSTED_PROXY_HOPS=1`, `MTK_STORAGE_BUCKET`, `MTK_PUBLIC_URL`.
+- Deploy: `vercel deploy --prod --scope mtkcodex297` from the repo root (token in git-ignored `.env.vercel.local`; `.vercelignore` keeps `.env*` and `.data` out of the upload).
+- Limits that follow from serverless: uploads are capped at 4 MB (the order page shrinks phone photos first); exports download through a 60-second signed storage link; sign-in throttling is per instance (weaker than on one server).
+
+## 4. Build and run (container host)
 
 ```bash
 docker build -t mtk-meds \
@@ -55,6 +62,7 @@ docker run --env-file .env.production.local -p 3100:3100 -v mtk-data:/data mtk-m
 ```
 
 - One instance for now: sign-in throttling is in memory per instance (security review §4).
+- `MTK_TRUSTED_PROXY_HOPS` (default `1`): how many proxies sit in front of the app (platform load balancer = 1). Throttling uses the address that many hops from the right of `X-Forwarded-For`, so a client cannot fake it. Use `0` if the app is reached directly.
 - Health check: `GET /api/health` → 200 `{ ok: true }` when the database is reachable.
 - The till public key is **baked in at build time**: rebuild the image if it ever changes (it should not).
 
@@ -94,7 +102,7 @@ pnpm e2e:live                                   # app running locally on :3101 w
 E2E_APP=https://pos.mtkmeds.com pnpm e2e:live   # the deployed app
 ```
 
-Creates throwaway accounts and a test pharmacy, checks admin authenticator setup (real TOTP code), pharmacy creation, owner/cashier sign-in on the till, signed entitlement, staff limits and roles, jobs, and the public REST surface, then deletes them (audit-log entries stay). Last run 4 December 2026: all onboarding, sign-in, permission, RLS and job checks passed; the alerts job needs `ALERT_WEBHOOK_URL`; e-mail checks hit Supabase's built-in mailer limits (custom SMTP needed).
+Creates throwaway accounts and a test pharmacy, checks admin authenticator setup (real TOTP code), pharmacy creation, owner/cashier sign-in on the till, signed entitlement, staff limits and roles, jobs, and the public REST surface, then deletes them (audit-log entries stay). Last run 4 December 2026 against https://mtk-meds.vercel.app: private file upload, all onboarding, sign-in, permission, RLS and job checks passed; the alerts job needs `ALERT_WEBHOOK_URL`; e-mail checks hit Supabase's built-in mailer limits (custom SMTP needed).
 
 ## 7. Release checklist
 

@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, normalize } from "node:path";
 import { NextResponse } from "next/server";
 import { addPrescription, prescriptionFile } from "@mtk/server";
 import { getCustomerId, requireCustomer } from "@/lib/customer";
-import { exportDir, getDb, getSessionUser } from "@/lib/server";
+import { getFile, putFile } from "@/lib/files";
+import { getDb, getSessionUser } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-const rxDir = () => process.env.MTK_RX_DIR ?? join(exportDir(), "..", "rx");
-const MAX = 8 * 1024 * 1024;
+// Serverless request bodies are capped at ~4.5 MB; the upload page shrinks large photos first.
+const MAX = 4 * 1024 * 1024;
 const KINDS = [{ ext: "jpg", type: "image/jpeg", magic: [0xff, 0xd8, 0xff] }, { ext: "png", type: "image/png", magic: [0x89, 0x50, 0x4e, 0x47] }, { ext: "pdf", type: "application/pdf", magic: [0x25, 0x50, 0x44, 0x46] }];
 
 /** Upload a prescription: private to the customer until they share it with one pharmacy for one order. */
@@ -18,13 +17,12 @@ export async function POST(request: Request) {
   if (customer instanceof Response) return customer;
   const file = (await request.formData().catch(() => null))?.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "choose a photo or PDF" }, { status: 400 });
-  if (file.size > MAX) return NextResponse.json({ error: "file is over 8 MB" }, { status: 413 });
+  if (file.size > MAX) return NextResponse.json({ error: "file is over 4 MB" }, { status: 413 });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = KINDS.find((k) => k.magic.every((b, i) => bytes[i] === b));
   if (!kind) return NextResponse.json({ error: "use a JPG, PNG or PDF" }, { status: 415 });
   const rel = `rx/${randomUUID()}.${kind.ext}`;
-  mkdirSync(rxDir(), { recursive: true, mode: 0o700 });
-  writeFileSync(join(rxDir(), rel.slice(3)), bytes, { mode: 0o600 });
+  await putFile(rel, bytes, kind.type);
   return NextResponse.json({ id: await addPrescription(await getDb(), customer, rel) });
 }
 
@@ -39,9 +37,8 @@ export async function GET(request: Request) {
   let rel: string | null = null;
   for (const uid of ids) { rel ??= await prescriptionFile(db, uid, id).catch(() => null); }
   if (!rel) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const root = normalize(rxDir());
-  const file = normalize(join(root, rel.replace(/^rx\//, "")));
-  if (!file.startsWith(root) || !existsSync(file)) return NextResponse.json({ error: "file missing" }, { status: 410 });
-  const kind = KINDS.find((k) => file.endsWith(`.${k.ext}`))!;
-  return new Response(readFileSync(file), { headers: { "content-type": kind.type, "cache-control": "private, no-store", "content-disposition": "inline" } });
+  const kind = KINDS.find((k) => rel!.endsWith(`.${k.ext}`));
+  const bytes = kind ? await getFile(rel).catch(() => null) : null;
+  if (!kind || !bytes) return NextResponse.json({ error: "file missing" }, { status: 410 });
+  return new Response(bytes as unknown as BodyInit, { headers: { "content-type": kind.type, "cache-control": "private, no-store", "content-disposition": "inline" } });
 }

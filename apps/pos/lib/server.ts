@@ -5,6 +5,7 @@ import {
   AuthError, DEMO, createJwtVerifier, generateEntitlementKeys, importEntitlementKeys, caCertFromEnv, openPglite, openPostgres, refreshSession,
   resolveStaffSession, seedDemo, type AdminAuthApiOptions, type AuthApiOptions, type Database, type EntitlementKeys, type StaffRole, type TenantExport, type TokenSet,
 } from "@mtk/server";
+import { putFile } from "./files";
 
 /**
  * Server-side database + session for the POS.
@@ -170,16 +171,11 @@ export function entitlementKeys(): Promise<EntitlementKeys> {
 
 // ---------------------------------------------------------------- tenant exports
 
-/** Where full exports are written. Production: an encrypted, private volume or bucket mount. */
-export function exportDir(): string {
-  return process.env.MTK_EXPORT_DIR ?? join(repoRoot, ".data/exports");
-}
-
+/** Full exports go to private file storage (lib/files.ts); the row keeps `<tenant>/<id>.json`. */
 export async function storeExport(e: TenantExport): Promise<string> {
   const rel = `${e.tenantId}/${e.exportId}.json`;
-  const file = join(exportDir(), rel);
-  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(file, JSON.stringify({ exportedAt: new Date().toISOString(), rowCounts: e.rowCounts, data: e.data }), { mode: 0o600 });
+  const body = JSON.stringify({ exportedAt: new Date().toISOString(), rowCounts: e.rowCounts, data: e.data });
+  await putFile(`exports/${rel}`, new TextEncoder().encode(body), "application/json");
   return rel;
 }
 

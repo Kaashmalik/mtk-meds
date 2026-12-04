@@ -9,6 +9,26 @@ const STATE_TEXT: Record<string, string> = {
   ready: "Ready to collect", collected: "Collected", cancelled: "Cancelled", expired: "Hold expired", rejected: "Pharmacist could not supply this",
 };
 
+/**
+ * Phone photos are often 5-12 MB; uploads are capped at 4 MB. Re-encode large JPG/PNG photos
+ * at up to 2400 px on the long side (still easily readable). PDFs are sent as they are.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png)$/.test(file.type) || file.size <= 1.5 * 1024 * 1024) return file;
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
+    return blob && blob.size < file.size ? new File([blob], "prescription.jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 export default function MyOrdersPage() {
   const [orders, setOrders] = useState<MarketOrderView[]>([]);
   const [rxs, setRxs] = useState<{ id: string; state: string; shared_order: string | null }[]>([]);
@@ -25,7 +45,9 @@ export default function MyOrdersPage() {
     const out = await r.json();
     setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: out.error }); await load();
   }
-  async function uploadAndShare(o: MarketOrderView, file: File) {
+  async function uploadAndShare(o: MarketOrderView, picked: File) {
+    const file = await shrinkPhoto(picked);
+    if (file.size > 4 * 1024 * 1024) { setMsg({ ok: false, text: "file is over 4 MB; take a closer photo or use a smaller PDF" }); return; }
     const fd = new FormData(); fd.append("file", file);
     const r = await fetch("/api/market/rx", { method: "POST", body: fd });
     const out = await r.json();

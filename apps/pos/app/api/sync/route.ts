@@ -30,6 +30,12 @@ export async function POST(request: Request) {
   if (!Array.isArray(ops) || !ops.every(looksLikeOperation)) {
     return NextResponse.json({ error: "expected { ops: Operation[] }" }, { status: 400 });
   }
+  // Every operation must belong to the pharmacy of the signed-in till. (Other tills of the SAME
+  // pharmacy are allowed: lost-till recovery replays a dead till's bills from a replacement. The
+  // database also checks membership, device enrolment for tenant+branch, and role per operation.)
+  if (ops.some((op) => op.tenantId !== user.tenantId)) {
+    return NextResponse.json({ error: "operations belong to another pharmacy" }, { status: 403 });
+  }
   const results = await ingestBatch(await getDb(), user.userId, ops);
   return NextResponse.json({ results });
 }

@@ -19,7 +19,8 @@
     "env:init": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/init-env.ts",
     "jobs:schedule": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/schedule-jobs.ts",
     "e2e:live": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/e2e-live.ts",
-    "db:app-role": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/app-role.ts"
+    "db:app-role": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/app-role.ts",
+    "storage:setup": "pnpm --filter @mtk/server exec node --experimental-strip-types --no-warnings scripts/storage-setup.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

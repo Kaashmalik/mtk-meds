@@ -1,0 +1,13 @@
+# Never upload local secrets or data to Vercel.
+.env*
+!.env.example
+.data
+**/.data
+node_modules
+**/node_modules
+**/.next
+.git
+reports
+research_notes
+mtk-meds-mockup.html
+*.log

@@ -23,8 +23,8 @@ ENV NODE_ENV=production \
     PORT=3100 \
     HOSTNAME=0.0.0.0 \
     NEXT_TELEMETRY_DISABLED=1 \
-    MTK_EXPORT_DIR=/data/exports \
-    MTK_RX_DIR=/data/rx \n    DATABASE_CA_CERT_FILE=/app/supabase/certs/supabase-root-2021.crt
+    MTK_DATA_DIR=/data/files \
+    DATABASE_CA_CERT_FILE=/app/supabase/certs/supabase-root-2021.crt
 WORKDIR /app
 COPY --from=build --chown=node:node /src/apps/pos/.next/standalone ./
 # Supabase's public root CA, so database TLS is verified.

@@ -16,8 +16,12 @@ export async function POST(request: Request) {
   const code = typeof body?.code === "string" ? body.code.replace(/\s/g, "") : "";
   // Only during first setup: the factor the login step just created (must belong to this session's user).
   const factorId = typeof body?.factorId === "string" && /^[0-9a-f-]{36}$/i.test(body.factorId) ? body.factorId : undefined;
-  // Codes are 6 digits: throttle per pending session so they cannot be guessed.
-  const limited = throttleSignIn(request, "mfa", pending.slice(-32));
+  // Codes are 6 digits: throttle per ADMIN ACCOUNT (verified token subject), so starting a new
+  // password step does not reset the count; the auth server also limits verify attempts.
+  let account: string;
+  try { account = (await verifyAdminToken(pending)).sub; }
+  catch { return NextResponse.json({ error: "enter your password first" }, { status: 401 }); }
+  const limited = throttleSignIn(request, "mfa", account);
   if (limited) return limited;
   if (!/^\d{6}$/.test(code)) return NextResponse.json({ error: "enter the 6-digit code" }, { status: 400 });
   try {

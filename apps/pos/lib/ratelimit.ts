@@ -10,9 +10,18 @@ import { RateLimiter } from "@mtk/domain";
 const perIp = new RateLimiter(30, 10 * 60_000);
 const perAccount = new RateLimiter(8, 10 * 60_000);
 
-function clientIp(request: Request): string {
-  // Behind the platform proxy the first X-Forwarded-For hop is the client.
-  return (request.headers.get("x-forwarded-for")?.split(",")[0] ?? request.headers.get("x-real-ip") ?? "local").trim().slice(0, 64);
+/**
+ * Client address for throttling. The FIRST X-Forwarded-For entry is whatever the client sent
+ * (forgeable); each proxy appends the address it saw. So count MTK_TRUSTED_PROXY_HOPS (default 1:
+ * one platform proxy/load balancer in front of the app) from the RIGHT. Set it to 0 when the app is
+ * exposed directly, so forwarded headers are ignored.
+ */
+export function clientIp(request: Request): string {
+  const hops = Math.max(0, Math.min(5, Number(process.env.MTK_TRUSTED_PROXY_HOPS ?? 1) || 0));
+  if (hops === 0) return "direct";
+  const chain = (request.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const ip = chain.length >= hops ? chain[chain.length - hops] : (request.headers.get("x-real-ip") ?? chain[0]);
+  return (ip ?? "local").slice(0, 64);
 }
 
 /** Returns a 429 response when over the limit, otherwise null. */

@@ -11,3 +11,6 @@ coverage/
 .data/
 .playwright-mcp/
 *.tsbuildinfo
+
+# Vercel CLI link
+.vercel

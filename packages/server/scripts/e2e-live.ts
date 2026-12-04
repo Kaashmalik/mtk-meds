@@ -16,7 +16,8 @@ const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const ANON = process.env.SUPABASE_ANON_KEY!;
 const tag = `e2e${Date.now().toString(36)}`;
 const pw = `E2e-${randomBytes(12).toString("base64url")}7`;
-const emails = { admin: `${tag}-admin@example.com`, owner: `${tag}-owner@example.com`, cashier: `${tag}-cashier@example.com` };
+const emails = { admin: `${tag}-admin@example.com`, owner: `${tag}-owner@example.com`, cashier: `${tag}-cashier@example.com`, billing: `${tag}-billing@example.com` };
+const uploaded: string[] = [];
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  — ${detail}` : ""}`); if (!ok) failures++; };
@@ -86,6 +87,24 @@ try {
   check("first code confirms authenticator and signs in at AAL2", m1.status === 200, `HTTP ${m1.status} ${m1.json?.error ?? ""}`);
   const a = await admin.call("/api/admin");
   check("admin console loads as super_admin with plans", a.status === 200 && a.json?.me?.role === "super_admin" && a.json?.plans?.length === 3, `HTTP ${a.status}`);
+
+  // Private file storage through the app: a billing admin uploads a payment proof.
+  await makeUser(emails.billing);
+  await grantPlatformAdmin(db, emails.billing, "billing");
+  const billing = new Client();
+  const bl = await billing.call("/api/admin/auth/login", { body: { email: emails.billing, password: pw } });
+  const be = bl.json?.enrol as { factorId: string; secret: string } | undefined;
+  await billing.call("/api/admin/auth/mfa", { body: { code: totp(be!.secret), factorId: be!.factorId } });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const fd = new FormData(); fd.append("file", new Blob([png], { type: "image/png" }), "proof.png");
+  const up = await fetch(APP + "/api/admin/proof", { method: "POST", body: fd, headers: { cookie: [...billing.jar].map(([k, v]) => `${k}=${v}`).join("; ") } });
+  const upj = (await up.json().catch(() => ({}))) as { path?: string; error?: string };
+  check("payment proof stored in private file storage", up.status === 200 && /^proofs\/[0-9a-f-]{36}\.png$/.test(upj.path ?? ""), `HTTP ${up.status} ${upj.error ?? ""}`);
+  if (upj.path) {
+    const pub = await fetch(`${SB}/storage/v1/object/public/${process.env.MTK_STORAGE_BUCKET ?? "mtk-private"}/${upj.path}`);
+    check("stored file is not publicly reachable", pub.status >= 400, `HTTP ${pub.status}`);
+    uploaded.push(upj.path);
+  }
 
   const anonAdmin = await new Client().call("/api/admin");
   check("admin console refuses a visitor without a session", anonAdmin.status === 401, `HTTP ${anonAdmin.status}`);
@@ -163,6 +182,12 @@ try {
   const { rows } = await db.query<{ id: string }>("select id from auth.users where email like $1", [`${tag}-%`]);
   for (const id of new Set([...created, ...rows.map((r) => r.id)])) await adminApi(`/users/${id}`, { method: "DELETE" });
   console.log(`cleanup: deleted ${new Set([...created, ...rows.map((r) => r.id)]).size} e2e auth account(s)`);
+  if (uploaded.length) {
+    const r = await fetch(`${SB}/storage/v1/object/${process.env.MTK_STORAGE_BUCKET ?? "mtk-private"}`, {
+      method: "DELETE", headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, "content-type": "application/json" }, body: JSON.stringify({ prefixes: uploaded }),
+    });
+    console.log(`cleanup: removed ${uploaded.length} test file(s) from storage (HTTP ${r.status})`);
+  }
   if (tenantId && /^[0-9a-f-]{36}$/.test(tenantId)) {
     const tables = ["notification_log", "operation_conflicts", "operations", "memberships", "devices", "subscriptions", "branches"];
     const deletes = tables.map((t) => `delete from public.${t} where tenant_id = '${tenantId}';`).join("\n");
