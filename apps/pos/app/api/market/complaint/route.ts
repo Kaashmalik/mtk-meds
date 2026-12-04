@@ -2,19 +2,19 @@ import { NextResponse } from "next/server";
 import { COMPLAINT_TAGS, RateLimiter } from "@mtk/domain";
 import { guestComplaint } from "@mtk/server";
 import { errorResponse } from "@/lib/http";
-import { throttleSignIn } from "@/lib/ratelimit";
+import { clientIp, throttleSignIn } from "@/lib/ratelimit";
 import { getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Per pharmacy branch, on top of the per-address limit, so rotating addresses cannot flood one
- * branch. Deliberately looser than sign-in limits: this is a safety channel, and a tight cap would
- * let someone block genuine reports about a pharmacy.
+ * Repeat reports about ONE pharmacy from ONE address. Keyed on the pair, never on the branch
+ * alone: a branch-wide cap would let someone flood a pharmacy with junk until genuine reports
+ * are refused. Reports marked "possible harm" are never refused by this limit.
  */
-const perBranch = new RateLimiter(20, 10 * 60_000);
+const perBranchSender = new RateLimiter(5, 10 * 60_000);
 
-/** Public complaint intake (no account). Throttled per address and per branch. */
+/** Public complaint intake (no account). Throttled per address, and per (pharmacy, address). */
 export async function POST(request: Request) {
   const limited = throttleSignIn(request, "complaint", "");
   if (limited) return limited;
@@ -23,8 +23,8 @@ export async function POST(request: Request) {
   if (typeof b.branchId !== "string" || !/^[0-9a-f-]{36}$/i.test(b.branchId) || tags.length === 0 || typeof b.description !== "string") {
     return NextResponse.json({ error: "choose the pharmacy, what it is about, and describe the problem" }, { status: 400 });
   }
-  if (!perBranch.attempt(`complaint|branch|${b.branchId.toLowerCase()}`)) {
-    return NextResponse.json({ error: "too many reports for this pharmacy right now; please try again in a few minutes" }, { status: 429 });
+  if (b.possibleHarm !== true && !perBranchSender.attempt(`complaint|${b.branchId.toLowerCase()}|${clientIp(request)}`)) {
+    return NextResponse.json({ error: "you have sent several reports about this pharmacy; please wait a few minutes" }, { status: 429 });
   }
   try {
     const ref = await guestComplaint(await getDb(), {
