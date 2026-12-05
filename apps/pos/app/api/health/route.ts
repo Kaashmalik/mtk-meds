@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET() {
     await db.query("select 1");
     return NextResponse.json({ ok: true, version }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
-    console.error("health check failed", err instanceof Error ? err.message : err);
+    log.error("health check failed", err);
     return NextResponse.json({ ok: false, version }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 }

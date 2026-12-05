@@ -7,6 +7,7 @@ import {
 } from "@mtk/server";
 import { requireAdmin } from "@/lib/admin";
 import { adminAuthApi, getDb, passwordLink, storeExport } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     if (e?.code === "42501") return NextResponse.json({ error: "your admin role cannot do that" }, { status: 403 });
     // Business-rule refusals from the database are shown as-is; they carry no secrets.
     if (e?.code === "P0001" || e?.code === "23514" || e?.code === "22P02") return NextResponse.json({ error: e.message }, { status: 400 });
-    console.error("admin action failed", err);
+    log.error("admin action failed", err);
     return NextResponse.json({ error: "action failed" }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runAlertCycle, webhookNotifier } from "@mtk/server";
 import { jobAuthorised } from "@/lib/jobs";
 import { getDb } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     if (beat) await fetch(beat, { method: "GET" }).catch(() => undefined);
     return NextResponse.json(r);
   } catch (err) {
-    console.error("alert cycle failed", err);
+    log.error("alert cycle failed", err);
     return NextResponse.json({ error: "alert cycle failed" }, { status: 500 });
   }
 }

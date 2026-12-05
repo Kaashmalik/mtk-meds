@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AuthError, normaliseEmail, requestPasswordReset } from "@mtk/server";
 import { throttleSignIn } from "@/lib/ratelimit";
 import { authApi, authMode, passwordLink } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     await requestPasswordReset(authApi(), email, passwordLink());
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: 429 });
-    console.error("password reset request failed", err);
+    log.error("password reset request failed", err);
     return NextResponse.json({ error: "could not send the e-mail right now; try again later" }, { status: 503 });
   }
   return NextResponse.json({ ok: true, message: "If this e-mail has an account, a link to set a new password is on its way." });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AuthError, createJwtVerifier, resolveStaffSession, signInWithPassword } from "@mtk/server";
 import { throttleSignIn } from "@/lib/ratelimit";
 import { authApi, authMode, getDb, setSessionCookies } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     return res;
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
-    console.error("sign-in failed", err);
+    log.error("sign-in failed", err);
     return NextResponse.json({ error: "sign-in is unavailable right now; keep billing offline and try again" }, { status: 503 });
   }
 }

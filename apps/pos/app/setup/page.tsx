@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { safetyDataStale } from "@mtk/domain";
 import { exportRecovery, getMeta, importRecovery, queueStatus, type DeviceIdentity, type OutboxEntry } from "@mtk/sync";
 import type { RecoveryFile } from "@mtk/domain";
+import { ImportDryRun } from "@/components/ImportDryRun";
 import { TillShell } from "@/components/TillShell";
 import { syncNow, tillDb } from "@/lib/till";
 
@@ -98,6 +99,8 @@ function SetupView() {
         </label>
       </div>
       {recMsg && <p className={`notice ${recMsg.tone}`} role="status">{recMsg.text}</p>}
+
+      <ImportDryRun />
     </section>
   );
 }

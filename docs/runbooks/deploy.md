@@ -53,6 +53,32 @@ See [`.env.example`](../../.env.example) for every variable. Copy the values int
 - Deploy: `vercel deploy --prod --scope mtkcodex297` from the repo root (token in git-ignored `.env.vercel.local`; `.vercelignore` keeps `.env*` and `.data` out of the upload).
 - Limits that follow from serverless: uploads are capped at 4 MB (the order page shrinks phone photos first); exports download through a 60-second signed storage link; sign-in throttling is per instance (weaker than on one server).
 
+## 4b. Marketing site and showcase storefront (`apps/web`)
+
+A **separate** Vercel project from the counter app: it has no database, no secrets beyond the lead webhook, and can be redeployed at any time without touching tills.
+
+- Vercel → New project from this repo → **Root directory `apps/web`**. `apps/web/vercel.json` installs from the repo root (`pnpm install --frozen-lockfile`) and pins region `bom1` (Mumbai, closest to Pakistani visitors).
+- Domain: `mtkmeds.com` (+ `www` redirect). The counter app keeps `pos.mtkmeds.com`.
+- Before pointing the domain at it, confirm the placeholders the site marks with a dotted underline: sales WhatsApp/e-mail and support hours (`lib/site.ts`); for Hadi Medical Hall, address, licence number, pharmacist and hours (`lib/shop.ts`). `/hadi-medical-hall` stays `noindex` and out of the sitemap until those are confirmed and the owner has approved it in writing.
+- Photos are licensed (CC0, public domain, CC BY, CC BY-SA). Their credits are on `/credits` and next to captions; keep `lib/photo-credits.json` complete — `pnpm --filter @mtk/web test` fails if a photo has no licence record.
+- Check after deploy: `/`, `/pricing`, `/hadi-medical-hall`, `/robots.txt`, `/sitemap.xml`; submit the demo form once and see it arrive at the webhook.
+
+### Environment matrix
+
+| Variable | `apps/pos` | `apps/web` | Secret | Notes |
+|---|---|---|---|---|
+| `MTK_AUTH_MODE`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` | ✓ | | | `supabase` in production |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✓ | | **yes** | Invitations and private storage. Never `NEXT_PUBLIC_` |
+| `DATABASE_URL`, `DATABASE_CA_CERT(_FILE)`, `DATABASE_POOL_MAX` | ✓ | | **yes** (URL) | Session pooler, not 6543 |
+| `MTK_ENTITLEMENT_PRIVATE_JWK` | ✓ | | **yes** | Never rotated by `env:init` |
+| `NEXT_PUBLIC_MTK_ENTITLEMENT_PUBLIC_JWK` | ✓ (build time) | | | Baked into the till build |
+| `MTK_JOB_SECRET` | ✓ | | **yes** | Also stored in Supabase Vault for cron |
+| `MTK_PUBLIC_URL`, `MTK_STORAGE_BUCKET`, `MTK_TRUSTED_PROXY_HOPS` | ✓ | `MTK_TRUSTED_PROXY_HOPS` | | Proxy hops = 1 on Vercel |
+| `ALERT_WEBHOOK_URL`, `ALERT_HEARTBEAT_URL`, `MTK_NOTICE_WEBHOOK_URL`, `MTK_SMS_WEBHOOK_URL`, `MTK_PSP_SECRET_<P>` | ✓ | | **yes** | Optional integrations |
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_POS_URL` | | ✓ | | Canonical URLs, links to the counter app and `/market/complaint` |
+| `NEXT_PUBLIC_SALES_WHATSAPP`, `NEXT_PUBLIC_SALES_EMAIL` | | ✓ | | Shown publicly |
+| `MTK_LEADS_WEBHOOK_URL` | | ✓ | **yes** | Unset → demo form answers 503, never drops a lead |
+
 ## 4. Build and run (container host)
 
 ```bash
@@ -106,7 +132,7 @@ Creates throwaway accounts and a test pharmacy, checks admin authenticator setup
 
 ## 7. Release checklist
 
-- [ ] CI green (typecheck, lint, unit, database gates, migration runner on Postgres 17, container build)
+- [ ] CI green (typecheck, lint, unit, database gates, migration runner on Postgres 17, both Next builds, counter JS budget ≤ 200 KB gzip, container build)
 - [ ] `pnpm db:migrate --dry-run` reviewed, then applied
 - [ ] Security advisor shows nothing new
 - [ ] New image deployed; `/api/health` 200

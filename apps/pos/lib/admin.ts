@@ -1,6 +1,7 @@
 import "server-only";
 import { AuthError, DEMO, createJwtVerifier, refreshSession, resolveAdminSession, type AdminSession, type TokenSet } from "@mtk/server";
 import { authApi, authMode, getDb } from "./server";
+import { log } from "@/lib/log";
 
 /**
  * Admin console sessions. Separate cookies from till staff; never bound to a till.
@@ -76,7 +77,7 @@ export async function requireAdmin(): Promise<(AdminSession & { demo: boolean })
     return await getAdminSession();
   } catch (err) {
     if (err instanceof AuthError) return Response.json({ error: err.message, signIn: err.status === 401 }, { status: err.status });
-    console.error("admin session check failed", err);
+    log.error("admin session check failed", err);
     return Response.json({ error: "server unavailable" }, { status: 503 });
   }
 }

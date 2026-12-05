@@ -3,6 +3,7 @@ import { AuthError, enrolTotp, hasVerifiedTotp, resolveAdminSession, signInWithP
 import { setPendingMfa, verifyAdminToken } from "@/lib/admin";
 import { throttleSignIn } from "@/lib/ratelimit";
 import { authApi, authMode, getDb } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     return res;
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
-    console.error("admin sign-in failed", err);
+    log.error("admin sign-in failed", err);
     return NextResponse.json({ error: "sign-in is unavailable right now" }, { status: 503 });
   }
 }

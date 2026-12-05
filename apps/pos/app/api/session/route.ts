@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuthError, flagsFor } from "@mtk/server";
 import { authMode, getDb, getSessionUser } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET() {
     });
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message, signIn: true }, { status: err.status });
-    console.error("session check failed", err);
+    log.error("session check failed", err);
     return NextResponse.json({ error: "server unavailable" }, { status: 503 });
   }
 }

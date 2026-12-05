@@ -1,6 +1,6 @@
 # MTK Meds — Planning Documentation
 
-**Status:** Planning baseline v1.0 · **Evidence date:** 4 December 2026 · **Stage:** Phases 1–6 software built and tested; **deployable** — hosted-PostgreSQL adapter, production onboarding (invites, staff, admin authenticator setup), container image and deploy tooling added 4 December 2026; schema applied to the `mtk-meds` Supabase project. Live use still waits on hosting, SMTP and the open decisions in the roadmap
+**Status:** Planning baseline v1.0 · **Evidence date:** 5 December 2026 · **Stage:** Phases 1–6 software built and tested; counter app **deployed** on Vercel + Supabase (https://mtk-meds.vercel.app, private Supabase Storage for files). Marketing site and the Hadi Medical Hall showcase storefront added in `apps/web` (5 December 2026, not yet deployed). Live use still waits on custom SMTP, the people/provider items in the [go-live checklist](docs/go-live-checklist.md) and the open decisions in [DECISIONS.md](DECISIONS.md)
 
 MTK Meds is a Pakistan-first **pharmacy operating system** with three main parts: an offline-capable counter POS and inventory, an owner companion, and later a verified-pharmacy marketplace. This folder holds the plans, the research behind them, and an interactive UI mockup.
 
@@ -32,7 +32,15 @@ mtk_pharmacy/
 ├── DECISIONS.md                   ← decided items, open decisions, cross-document reconciliations
 ├── IMPLEMENTATION_ROADMAP.md      ← phases, checklists, gates, best practices, risk register
 ├── GLOSSARY.md                    ← domain, technical and English/Urdu terms
-├── mtk-meds-mockup.html       ← interactive UI mockup (open in a browser; illustrative only)
+├── CHANGELOG.md · SECURITY.md · CONTRIBUTING.md
+├── mtk-meds-mockup.html           ← interactive UI mockup (open in a browser; illustrative only)
+├── hadi-medical-hall.html         ← first single-file storefront mockup; superseded by apps/web /hadi-medical-hall
+├── docs/
+│   ├── api.md                     every HTTP endpoint, who may call it
+│   ├── go-live-checklist.md       software vs people/provider items before a real pharmacy
+│   ├── guides/                    cashier, pharmacist, owner, platform admin
+│   ├── runbooks/                  deploy, restore drill, support
+│   └── security/review.md         security review and fixes
 ├── reports/                       ← approved syntheses: the source of truth for decisions
 │   ├── MTK Meds SaaS master plan.md          (baseline)
 │   ├── MTK Meds catalog and trust plan.md    (addendum 1 — amends the baseline)
@@ -113,6 +121,7 @@ pnpm install
 pnpm check          # typecheck + lint + unit tests (all packages)
 pnpm db:test        # migrations + RLS/integrity gate tests (PGlite; CI also runs them on Postgres 17)
 pnpm --filter @mtk/pos dev   # counter app on http://localhost:3100 with a seeded demo pharmacy
+pnpm --filter @mtk/web dev   # marketing site on http://localhost:3200 (storefront showcase at /hadi-medical-hall)
 # The offline service worker runs in production builds; in dev set NEXT_PUBLIC_MTK_SW_DEV=1 to test offline.
 pnpm --filter @mtk/ui gen   # regenerate tokens.css after editing tokens.ts
 ```
@@ -123,13 +132,13 @@ pnpm --filter @mtk/ui gen   # regenerate tokens.css after editing tokens.ts
 
 **Subscriptions on tills.** Production also needs `MTK_ENTITLEMENT_PRIVATE_JWK` (a P-256 private key in JWK form that signs till entitlements; bake the matching public key into the till build as `NEXT_PUBLIC_MTK_ENTITLEMENT_PUBLIC_JWK`), `MTK_JOB_SECRET` (32+ characters) and a scheduler that calls `POST /api/jobs/subscriptions` with `Authorization: Bearer $MTK_JOB_SECRET` at 00:05 PKT (19:05 UTC) daily. `MTK_NOTICE_WEBHOOK_URL` (optional) receives subscription notices with rendered English/Urdu text; without it notices are only recorded in the notification log (owners and admins can read it; there is no in-app notice screen yet). "Payment received" notices are recorded on payment but not yet sent to the gateway. Development generates a signing key in `.data/`.
 
-**Admin console.** `/admin` (demo mode lets you switch between seeded admin roles). In production every admin signs in with password **and** an authenticator app (Supabase MFA, AAL2 required); admin sessions last at most 8 hours. Full exports are written under `MTK_EXPORT_DIR` (default `.data/exports`) — point it at an encrypted, private volume.
+**Admin console.** `/admin` (demo mode lets you switch between seeded admin roles). In production every admin signs in with password **and** an authenticator app (Supabase MFA, AAL2 required); admin sessions last at most 8 hours. Full exports go to the private Supabase Storage bucket (`MTK_STORAGE_BUCKET`) and download through a short-lived signed link.
 
 **Ops alerts.** Schedule `POST /api/jobs/alerts` every 5 minutes (bearer `MTK_JOB_SECRET`) with `ALERT_WEBHOOK_URL` set to the on-call channel; `ALERT_HEARTBEAT_URL` (optional) is pinged after each successful cycle for the external dead-man's switch.
 
 **Gateways (optional).** `MTK_SMS_WEBHOOK_URL` receives khata reminders as `{ to, text }`. Payment providers post to `/api/webhooks/payments/<provider>` with `x-mtk-timestamp` and `x-mtk-signature` (hex HMAC-SHA256 of `timestamp.body`) using the secret in `MTK_PSP_SECRET_<PROVIDER>`.
 
-**Marketplace.** Public at `/market`; staff handle orders under **Online orders** on the till. Schedule `POST /api/jobs/market` every 5 minutes (same bearer secret) to release expired holds. Guests can report a problem about a pharmacy at `/market/complaint` without an account. Prescriptions are stored under `MTK_RX_DIR` (default `.data/rx`): use an encrypted, private volume. Provider payment events use the webhook above with kinds `market.payment.succeeded`, `market.payment.failed` and `market.refund.succeeded` (`reference` = order id). Online payment is offered to customers only when `MTK_MARKET_ONLINE_PAYMENTS=1` (set it once a licensed provider is contracted and its checkout is wired); until then customers pay at the counter.
+**Marketplace.** Public at `/market`; staff handle orders under **Online orders** on the till. Schedule `POST /api/jobs/market` every 5 minutes (same bearer secret) to release expired holds. Guests can report a problem about a pharmacy at `/market/complaint` without an account. Prescriptions are stored in the same private storage bucket, never on a public URL. Provider payment events use the webhook above with kinds `market.payment.succeeded`, `market.payment.failed` and `market.refund.succeeded` (`reference` = order id). Online payment is offered to customers only when `MTK_MARKET_ONLINE_PAYMENTS=1` (set it once a licensed provider is contracted and its checkout is wired); until then customers pay at the counter.
 
 | Path | What it holds |
 |---|---|
@@ -137,6 +146,7 @@ pnpm --filter @mtk/ui gen   # regenerate tokens.css after editing tokens.ts
 | `packages/sync` | Till-side offline store (IndexedDB/Dexie): atomic sale + outbox, push with safe retries, queue status |
 | `packages/server` | Server services: PGlite (dev) and hosted PostgreSQL (`pg`) adapters, migration runner, onboarding (invites, staff, password set/reset, admin authenticator enrolment), operator scripts in `scripts/`, user-scoped DB access (RLS), exactly-once ingestion, branch catalogue, auth (staff, admin MFA), subscriptions and entitlement, control plane, billing, transfers, marketplace, chain, demo seed, PGlite adapter |
 | `apps/pos` | Next.js 16 app: counter (scan/search, unit entry, look-alike warnings, alternatives, cash/QR, local save, sync bar, expiry, shift close, offline service worker), Manage, Transfers, Online orders, Owner; admin console at `/admin`; marketplace at `/market` |
+| `apps/web` | Next.js 16 marketing site (real app screenshots, licensed photos listed at `/credits`, pricing from the billing seed, demo-request form) and the Hadi Medical Hall showcase storefront built on the same listing rules as the marketplace. Separate Vercel project |
 | `packages/ui` | Design tokens (light/dark/high contrast) with automatic WCAG contrast tests |
 | `supabase/migrations` | PostgreSQL schema with RLS: tenancy, catalogue, append-only stock ledger, exactly-once operation ingestion, subscriptions, admin audit, two-person approvals, control plane, billing documents, transfers, marketplace, chain |
 | `supabase/tests` | Database gate tests (tenant isolation, exactly-once, append-only, auto-off, two-person rule) |

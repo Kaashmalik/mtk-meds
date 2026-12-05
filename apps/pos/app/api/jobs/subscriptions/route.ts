@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { renderSubscriptionNotice, runSubscriptionCycle, type Database, type NoticeSender } from "@mtk/server";
 import { jobAuthorised } from "@/lib/jobs";
 import { getDb } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     const r = await runSubscriptionCycle(db, noticeSender(db));
     return NextResponse.json({ stateChanges: r.stateChanges, notices: r.notices.length, failedDeliveries: r.failedDeliveries });
   } catch (err) {
-    console.error("subscription job failed", err);
+    log.error("subscription job failed", err);
     return NextResponse.json({ error: "job failed" }, { status: 500 });
   }
 }

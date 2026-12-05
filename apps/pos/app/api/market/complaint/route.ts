@@ -4,6 +4,7 @@ import { guestComplaint } from "@mtk/server";
 import { errorResponse } from "@/lib/http";
 import { clientIp, throttleSignIn } from "@/lib/ratelimit";
 import { getDb } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   }
   if (!branchVolume.attempt(`complaint|branch|${branch}`)) {
     // Many reports about one branch from many addresses: accepted, but flagged for the review team.
-    console.warn(`complaint volume spike for branch ${branch} (over 20 in 10 minutes); review for a coordinated flood`);
+    log.warn("complaint volume spike (over 20 in 10 minutes); review for a coordinated flood", { branch });
   }
   try {
     const ref = await guestComplaint(await getDb(), {

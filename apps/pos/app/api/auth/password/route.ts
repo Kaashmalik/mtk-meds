@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AuthError, updatePassword } from "@mtk/server";
 import { throttleSignIn } from "@/lib/ratelimit";
 import { authApi, authMode } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: 400 });
-    console.error("set password failed", err);
+    log.error("set password failed", err);
     return NextResponse.json({ error: "could not save the password right now" }, { status: 503 });
   }
 }

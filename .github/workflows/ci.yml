@@ -30,6 +30,12 @@ jobs:
       - run: pnpm test
       - name: Design tokens CSS is up to date
         run: pnpm --filter @mtk/ui gen && git diff --exit-code packages/ui/src/tokens.css
+      - name: Marketing site and storefront build (apps/web)
+        run: pnpm --filter @mtk/web build
+      - name: Counter app production build (apps/pos)
+        run: pnpm --filter @mtk/pos build
+      - name: Counter JS budget (initial POS JS ≤ 200 KB gzip)
+        run: node scripts/bundle-budget.mjs apps/pos 200
 
   database:
     name: Migrations, RLS and integrity gates

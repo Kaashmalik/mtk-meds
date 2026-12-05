@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuthError, issueTillEntitlement } from "@mtk/server";
 import { entitlementKeys, getDb, requireUser } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET() {
     return NextResponse.json({ token, payload, publicKey: keys.publicJwk });
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
-    console.error("entitlement failed", err);
+    log.error("entitlement failed", err);
     return NextResponse.json({ error: "server unavailable" }, { status: 503 });
   }
 }

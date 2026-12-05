@@ -1,0 +1,23 @@
+# Changelog
+
+Notable changes, newest first. Dates are absolute (README convention 2). Detailed evidence for each step is in the [roadmap progress log](IMPLEMENTATION_ROADMAP.md#progress-log-phase-1).
+
+## Unreleased
+
+### Added
+- `apps/web`: marketing site for MTK Meds with real counter screenshots, licensed photos (credits at `/credits`), pricing from the billing seed, security, privacy and terms pages (privacy and terms are drafts for legal review), and a demo-request form forwarded to `MTK_LEADS_WEBHOOK_URL`.
+- `apps/web/hadi-medical-hall`: showcase storefront using the marketplace listing rules (controlled medicines never listed, medicine-only discount, 24-hour stock freshness, one pharmacy per order, click-and-collect, prescription quote). Unconfirmed shop details are marked as placeholders and the page is `noindex`.
+- Counter **Setup → Opening stock: dry run**: checks `opening_stock.csv` in the browser with row errors, duplicates and a printout for signing.
+- Docs: [API reference](docs/api.md), [role guides](docs/guides/), [go-live checklist](docs/go-live-checklist.md), deploy runbook section for `apps/web` with an environment matrix, SECURITY.md, CONTRIBUTING.md.
+- CI: production builds of both Next apps and an initial-JS budget for the counter (`scripts/bundle-budget.mjs`, 200 KB gzip).
+
+### Changed
+- README status, document map and quick start; roadmap items that were already done are now ticked, with notes.
+
+## 2026-12-05
+- Single-file Hadi Medical Hall storefront mockup (`hadi-medical-hall.html`), now superseded by `apps/web`.
+
+## 2026-12-04
+- Guest complaints are limited per pharmacy and sender; possible-harm reports get a looser limit, and branch-wide spikes raise an alert.
+- Deployed on Vercel with private Supabase Storage for prescriptions, payment proofs and exports; security fixes.
+- First version: counter POS with offline sales and exactly-once sync, inventory with batches and FEFO, khata, suppliers, transfers, owner companion, admin console with MFA and two-person approvals, subscriptions with signed till entitlement, marketplace, deployable on Supabase.

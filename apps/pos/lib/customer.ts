@@ -1,6 +1,7 @@
 import "server-only";
 import { AuthError, DEMO, createJwtVerifier, refreshSession, type TokenSet } from "@mtk/server";
 import { authApi, authMode, getDb } from "./server";
+import { log } from "@/lib/log";
 
 /**
  * Marketplace customer sessions: ordinary sign-in, never bound to a till and never a
@@ -45,7 +46,7 @@ export async function requireCustomer(): Promise<string | Response> {
     return id;
   } catch (err) {
     if (err instanceof AuthError) return Response.json({ error: "sign in to order", signIn: true }, { status: 401 });
-    console.error("customer session failed", err);
+    log.error("customer session failed", err);
     return Response.json({ error: "server unavailable" }, { status: 503 });
   }
 }

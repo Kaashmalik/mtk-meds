@@ -3,7 +3,7 @@
 ## Templates
 | File | Used for | Checked by |
 |---|---|---|
-| `opening_stock.csv` | Opening stock per batch | Setup → Import dry run (`dryRunOpeningStock`) |
+| `opening_stock.csv` | Opening stock per batch | Counter app → **Setup → Opening stock: dry run** (`dryRunOpeningStock`; checked in the browser, nothing uploaded). There is no bulk import yet: enter the checked rows through **Receive** (the owner checklist counts receipts and count adjustments as opening stock) |
 
 Rules for `opening_stock.csv` (UTF-8, comma-separated, first row = header):
 - `code` — barcode (6–14 digits) or local code. Save the column as **text** in Excel so leading zeros stay.

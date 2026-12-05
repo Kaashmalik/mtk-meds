@@ -6,6 +6,7 @@ import {
   resolveStaffSession, seedDemo, type AdminAuthApiOptions, type AuthApiOptions, type Database, type EntitlementKeys, type StaffRole, type TenantExport, type TokenSet,
 } from "@mtk/server";
 import { putFile } from "./files";
+import { log } from "@/lib/log";
 
 /**
  * Server-side database + session for the POS.
@@ -137,7 +138,7 @@ export async function requireUser(): Promise<(SessionUser & { role: StaffRole })
     return await getSessionUser();
   } catch (err) {
     if (err instanceof AuthError) return Response.json({ error: err.message, signIn: err.status === 401 }, { status: err.status });
-    console.error("session check failed", err);
+    log.error("session check failed", err);
     return Response.json({ error: "server unavailable" }, { status: 503 });
   }
 }

@@ -20,3 +20,4 @@ export * from "./billing";
 export * from "./product";
 export * from "./marketplace";
 export * from "./chain";
+export * from "./redact";

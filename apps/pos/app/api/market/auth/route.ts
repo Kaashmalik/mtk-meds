@@ -3,6 +3,7 @@ import { AuthError, signInWithPassword } from "@mtk/server";
 import { CUSTOMER_COOKIE, setCustomerCookies } from "@/lib/customer";
 import { throttleSignIn } from "@/lib/ratelimit";
 import { authApi, authMode } from "@/lib/server";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     return res;
   } catch (err) {
     if (err instanceof AuthError) return NextResponse.json({ error: err.message }, { status: err.status });
-    console.error("customer sign-in failed", err);
+    log.error("customer sign-in failed", err);
     return NextResponse.json({ error: "sign-in is unavailable right now" }, { status: 503 });
   }
 }
