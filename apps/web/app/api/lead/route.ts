@@ -53,7 +53,8 @@ export async function POST(request: Request) {
     const res = await fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "mtk.lead.demo", at: new Date().toISOString(), lead, text: `Demo request: ${lead.pharmacy}, ${lead.city} (${lead.tills} till) — ${lead.name} ${lead.phone}` }),
+      // `text` is rendered by Slack/Teams as markup: escape & < > so a lead cannot post <!channel> or a disguised <link|text>.
+      body: JSON.stringify({ kind: "mtk.lead.demo", at: new Date().toISOString(), lead, text: `Demo request: ${esc(lead.pharmacy)}, ${esc(lead.city)} (${lead.tills} till) — ${esc(lead.name)} ${esc(lead.phone)}` }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`webhook ${res.status}`);
@@ -62,4 +63,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "We could not send your request. Try again, or email us." }, { status: 502 });
   }
   return NextResponse.json({ ok: true });
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
