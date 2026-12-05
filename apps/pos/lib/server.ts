@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   AuthError, DEMO, createJwtVerifier, generateEntitlementKeys, importEntitlementKeys, caCertFromEnv, openPglite, openPostgres, refreshSession,
-  resolveStaffSession, seedDemo, type AdminAuthApiOptions, type AuthApiOptions, type Database, type EntitlementKeys, type StaffRole, type TenantExport, type TokenSet,
+  resolveStaffSession, seedDemo, seedDemoHistory, type AdminAuthApiOptions, type AuthApiOptions, type Database, type EntitlementKeys, type StaffRole, type TenantExport, type TokenSet,
 } from "@mtk/server";
 import { putFile } from "./files";
 import { log } from "@/lib/log";
@@ -34,7 +34,11 @@ export function getDb(): Promise<Database> {
       throw new Error("DATABASE_URL must be set in production (the embedded database is for development only)");
     }
     const db = await openPglite(repoRoot, process.env.MTK_PGLITE_DIR ?? join(repoRoot, ".data/pglite"));
-    if (authMode() === "demo") await seedDemo(db);
+    if (authMode() === "demo") {
+      await seedDemo(db);
+      // Sample history for the dashboard charts; opt out with MTK_DEMO_HISTORY=0.
+      if (process.env.MTK_DEMO_HISTORY !== "0") await seedDemoHistory(db);
+    }
     return db;
   })();
   // Do not cache a failure: the next request retries instead of failing until restart.

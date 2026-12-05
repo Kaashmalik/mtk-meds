@@ -19,7 +19,7 @@ const LINKS: { href: string; label: string; roles?: Role[] }[] = [
   { href: "/suppliers", label: "Suppliers", roles: ["pharmacist", "owner", "buyer"] },
   { href: "/transfers", label: "Transfers", roles: ["pharmacist", "owner", "buyer"] },
   { href: "/online", label: "Online orders", roles: ["pharmacist", "owner", "cashier"] },
-  { href: "/owner", label: "Owner", roles: ["owner"] },
+  { href: "/owner", label: "Dashboard", roles: ["owner"] },
   { href: "/reports", label: "Reports", roles: ["pharmacist", "owner", "accountant"] },
   { href: "/manage", label: "Manage", roles: ["pharmacist", "owner"] },
   { href: "/setup", label: "Setup" },
@@ -33,6 +33,7 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
   const [support, setSupport] = useState<SupportAccess | null>(null);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
   const [updateNote, setUpdateNote] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   /** Apply an app update only BETWEEN sales: never reload with a sale in progress (Design §5). */
   function applyUpdate() {
@@ -83,11 +84,16 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <strong className="brand">MTK Meds · Counter</strong>
-        <nav aria-label="Till">
+      <aside className="sidebar" data-open={menuOpen || undefined}>
+        <div className="sidebar-top">
+          <strong className="brand"><span className="brand-mark" aria-hidden="true">M</span>MTK Meds<span className="brand-sub">Counter</span></strong>
+          <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="till-nav" onClick={() => setMenuOpen((o) => !o)}>
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+        </div>
+        <nav aria-label="Till" id="till-nav">
           {LINKS.filter((l) => !l.roles || l.roles.includes(role)).map((l) => (
-            <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</Link>
+            <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{l.label}</Link>
           ))}
         </nav>
         <span className="role">
@@ -107,9 +113,10 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
                 : <button type="button" className="btn small" onClick={() => void signOut()}>Sign out</button>}
             </>
           )}
-          <span className="muted">v{APP_VERSION}</span>
+          <span className="version">v{APP_VERSION}</span>
         </span>
-      </header>
+      </aside>
+      <div className="workspace">
       {update && (
         <div className="notice warn pad" role="status">
           A new version of MTK Meds is ready. Bills waiting to sync are kept. <button type="button" className="btn small" onClick={applyUpdate}>Apply update now</button>
@@ -134,6 +141,7 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
         {state && !state.ready && <p className="notice block pad" role="alert">{state.reason}</p>}
         {state?.ready && children(() => setRefreshKey((k) => k + 1))}
       </main>
+      </div>
     </div>
   );
 }

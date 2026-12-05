@@ -124,3 +124,49 @@ export async function seedDemo(db: Database): Promise<void> {
   await ensureDemoAdmins(db);
   await ensureDemoMarket(db);
 }
+
+/**
+ * A year of SAMPLE sales for the demo pharmacy, so the owner dashboard has charts to show in
+ * local development. Never called by tests or in production. Bills use the demo till with
+ * device numbers from one billion up, far from anything the real till will reach.
+ * Sample bills post no stock movements (stock levels stay as seeded). Idempotent.
+ */
+export const DEMO_HISTORY_SEQ_START = 1_000_000_000;
+export async function seedDemoHistory(db: Database): Promise<void> {
+  const { rows } = await db.query<{ n: number }>(
+    "select count(*)::int as n from public.operations where device_id = $1 and device_seq >= $2", [DEMO.deviceId, DEMO_HISTORY_SEQ_START]);
+  if ((rows[0]?.n ?? 0) > 0) return;
+  await db.query(`
+    with p as (
+      select o.pack_id, tp.brand, mi.strength, mi.form, o.pack_price_paisa as price,
+             (row_number() over (order by tp.brand, mi.strength))::int - 1 as i, (count(*) over ())::int as k
+        from public.offers o join public.trade_packs tp on tp.id = o.pack_id
+        join public.medicine_identities mi on mi.id = tp.identity_id
+       where o.tenant_id = $1 and mi.schedule_class is null),
+    b as (
+      select d, s, abs(hashtext(d::text || '-' || s::text)) as h,
+             (((now() at time zone 'Asia/Karachi')::date - d) + time '09:00' + s * interval '23 minutes') at time zone 'Asia/Karachi' as sold_at
+        from generate_series(1, 365) d,
+             lateral generate_series(1, 8 + ((365 - d) / 45) + case when d % 7 = 2 then 5 else 0 end + abs(hashtext(d::text)) % 6) s),
+    x as (
+      select gen_random_uuid() as op_id, b.sold_at, q.qty, p.*
+        from b
+        cross join lateral (select 1 + (b.h / 7) % 3 as qty, case when b.h % 9 < 3 then 0 else b.h % 9 - 3 end as pick) q
+        join p on p.i = q.pick % p.k),
+    y as (
+      select op_id, sold_at, qty * price as total, row_number() over (order by sold_at, op_id) as n,
+             jsonb_build_array(jsonb_build_object(
+               'packId', pack_id,
+               'snapshot', jsonb_build_object('packId', pack_id, 'name', brand, 'strength', strength, 'form', form, 'packPrice', price),
+               'quantity', jsonb_build_object('packs', qty), 'baseQuantity', qty,
+               'gross', qty * price, 'discount', 0, 'net', qty * price)) as lines
+        from x),
+    o as (
+      insert into public.operations (op_id, tenant_id, branch_id, device_id, device_seq, type, payload, payload_hash, received_at)
+      select op_id, $1, $2, $3, $4 + n, 'sale.completed', jsonb_build_object('sample', true, 'total', total),
+             encode(sha256(convert_to(op_id::text, 'UTF8')), 'hex'), sold_at from y
+      returning op_id)
+    insert into public.sales (tenant_id, branch_id, device_id, op_id, total_paisa, lines, tenders, sold_at, created_at)
+    select $1, $2, $3, y.op_id, y.total, y.lines, jsonb_build_array(jsonb_build_object('method', 'cash', 'amount', y.total)), y.sold_at, y.sold_at
+      from y join o using (op_id)`, [DEMO.tenantId, DEMO.branchId, DEMO.deviceId, DEMO_HISTORY_SEQ_START]);
+}

@@ -1,6 +1,6 @@
 /* GENERATED from tokens.ts — do not edit by hand. */
 :root, [data-theme="light"] {
-  --mtk-canvas: #F8FAFC;
+  --mtk-canvas: #EEF5F6;
   --mtk-surface: #FFFFFF;
   --mtk-text: #0F172A;
   --mtk-text-muted: #475569;
@@ -17,6 +17,12 @@
   --mtk-status-block-bg: #FEE2E2;
   --mtk-status-neutral-fg: #334155;
   --mtk-status-neutral-bg: #E2E8F0;
+  --mtk-sidebar-bg: #0B2A3C;
+  --mtk-sidebar-text: #E6F1F5;
+  --mtk-sidebar-muted: #A9C3CF;
+  --mtk-sidebar-active-bg: #0F766E;
+  --mtk-sidebar-active-text: #FFFFFF;
+  --mtk-card-border: #DCE7EC;
 }
 [data-theme="dark"] {
   --mtk-canvas: #0B1220;
@@ -36,6 +42,12 @@
   --mtk-status-block-bg: #3F1D24;
   --mtk-status-neutral-fg: #CBD5E1;
   --mtk-status-neutral-bg: #243247;
+  --mtk-sidebar-bg: #061923;
+  --mtk-sidebar-text: #E6F1F5;
+  --mtk-sidebar-muted: #A9C3CF;
+  --mtk-sidebar-active-bg: #0F766E;
+  --mtk-sidebar-active-text: #FFFFFF;
+  --mtk-card-border: #22344A;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -56,7 +68,32 @@
     --mtk-status-block-bg: #3F1D24;
     --mtk-status-neutral-fg: #CBD5E1;
     --mtk-status-neutral-bg: #243247;
+    --mtk-sidebar-bg: #061923;
+    --mtk-sidebar-text: #E6F1F5;
+    --mtk-sidebar-muted: #A9C3CF;
+    --mtk-sidebar-active-bg: #0F766E;
+    --mtk-sidebar-active-text: #FFFFFF;
+    --mtk-card-border: #22344A;
   }
+}
+/* Stat cards (gradient + text), same in both themes. */
+:root {
+  --mtk-stat-teal-from: #0B4F63;
+  --mtk-stat-teal-to: #0E6B7C;
+  --mtk-stat-teal-text: #FFFFFF;
+  --mtk-stat-teal-icon: #7FE3D6;
+  --mtk-stat-green-from: #08613F;
+  --mtk-stat-green-to: #0B7A4F;
+  --mtk-stat-green-text: #FFFFFF;
+  --mtk-stat-green-icon: #9BF0C4;
+  --mtk-stat-violet-from: #4535B8;
+  --mtk-stat-violet-to: #5B48D0;
+  --mtk-stat-violet-text: #FFFFFF;
+  --mtk-stat-violet-icon: #CFC6FF;
+  --mtk-stat-amber-from: #FFF4E2;
+  --mtk-stat-amber-to: #FFE3BC;
+  --mtk-stat-amber-text: #13233A;
+  --mtk-stat-amber-icon: #E08A00;
 }
 /* High contrast follows the OS: real borders and system colours, no shadow-only cues. */
 @media (forced-colors: active) {

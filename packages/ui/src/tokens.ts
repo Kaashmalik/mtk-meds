@@ -24,11 +24,19 @@ export interface ThemeTokens {
   statusBlockBg: string;
   statusNeutralFg: string;
   statusNeutralBg: string;
+  /** UI v2 (5 December 2026): the navy sidebar from the dashboard reference. */
+  sidebarBg: string;
+  sidebarText: string;
+  sidebarMuted: string;
+  sidebarActiveBg: string;
+  sidebarActiveText: string;
+  /** Soft card edge: decorative only, so it is not held to the 3:1 non-text rule (inputs keep `border`). */
+  cardBorder: string;
 }
 
 export const themes: Record<ThemeName, ThemeTokens> = {
   light: {
-    canvas: "#F8FAFC",
+    canvas: "#EEF5F6",
     surface: "#FFFFFF",
     text: "#0F172A",
     textMuted: "#475569",
@@ -45,6 +53,12 @@ export const themes: Record<ThemeName, ThemeTokens> = {
     statusBlockBg: "#FEE2E2",
     statusNeutralFg: "#334155",
     statusNeutralBg: "#E2E8F0",
+    sidebarBg: "#0B2A3C",
+    sidebarText: "#E6F1F5",
+    sidebarMuted: "#A9C3CF",
+    sidebarActiveBg: "#0F766E",
+    sidebarActiveText: "#FFFFFF",
+    cardBorder: "#DCE7EC",
   },
   dark: {
     canvas: "#0B1220",
@@ -64,6 +78,12 @@ export const themes: Record<ThemeName, ThemeTokens> = {
     statusBlockBg: "#3F1D24",
     statusNeutralFg: "#CBD5E1",
     statusNeutralBg: "#243247",
+    sidebarBg: "#061923",
+    sidebarText: "#E6F1F5",
+    sidebarMuted: "#A9C3CF",
+    sidebarActiveBg: "#0F766E",
+    sidebarActiveText: "#FFFFFF",
+    cardBorder: "#22344A",
   },
 };
 
@@ -74,6 +94,18 @@ export const statusIcons = {
   block: "octagon-stop",
   neutral: "outlined-dash",
 } as const;
+
+/**
+ * Stat cards (dashboard reference): a gradient from `from` to `to` with `text` on top.
+ * Text must reach 4.5:1 on BOTH ends of the gradient; the test checks every stop.
+ */
+export const statCards = {
+  teal: { from: "#0B4F63", to: "#0E6B7C", text: "#FFFFFF", icon: "#7FE3D6" },
+  green: { from: "#08613F", to: "#0B7A4F", text: "#FFFFFF", icon: "#9BF0C4" },
+  violet: { from: "#4535B8", to: "#5B48D0", text: "#FFFFFF", icon: "#CFC6FF" },
+  amber: { from: "#FFF4E2", to: "#FFE3BC", text: "#13233A", icon: "#E08A00" },
+} as const;
+export type StatTone = keyof typeof statCards;
 
 export const spacing = [4, 8, 12, 16, 24, 32] as const;
 export const touchTarget = { wcagMinimum: 24, primary: 44, comfortable: 48 } as const;
@@ -106,6 +138,9 @@ export function requiredPairs(t: ThemeTokens): { name: string; fg: string; bg: s
     { name: "precaution", fg: t.statusPrecautionFg, bg: t.statusPrecautionBg, min: 4.5 },
     { name: "block", fg: t.statusBlockFg, bg: t.statusBlockBg, min: 4.5 },
     { name: "neutral", fg: t.statusNeutralFg, bg: t.statusNeutralBg, min: 4.5 },
+    { name: "sidebar text", fg: t.sidebarText, bg: t.sidebarBg, min: 4.5 },
+    { name: "sidebar muted", fg: t.sidebarMuted, bg: t.sidebarBg, min: 4.5 },
+    { name: "sidebar active", fg: t.sidebarActiveText, bg: t.sidebarActiveBg, min: 4.5 },
   ];
 }
 

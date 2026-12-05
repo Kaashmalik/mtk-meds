@@ -153,7 +153,22 @@ export interface OwnerDigest {
   yesterday: { sales: number; totalPaisa: number };
   attention: { stockExceptions: number; reviewQueue: number; seriousComplaints: number; countsToApprove: number; expiringIn30Days: number; unsyncedBills: number };
   khataOutstandingPaisa: number;
+  /** Last 30 days including today, oldest first, zero-filled (Asia/Karachi days). */
+  trend: { day: string; sales: number; totalPaisa: number }[];
+  /** The 30 days before `trend`, for "vs last month". */
+  previous30Paisa: number;
+  /** Last 12 calendar months including this one, oldest first. */
+  monthly: { month: string; totalPaisa: number }[];
+  /** Best sellers over the last 30 days by sales value. */
+  topMedicines: { name: string; strength: string; bills: number; totalPaisa: number; daily: number[] }[];
+  /** Newest first: sales and goods received. */
+  recent: { kind: "sale" | "receipt"; at: string; amountPaisa: number; label: string }[];
+  /** Packs with an offer: in stock, low (under 20 base units), out. Expired and held lots do not count. */
+  stock: { inStock: number; low: number; out: number };
 }
+
+/** Units below this count as "low" on the owner dashboard (no per-item reorder levels yet). */
+export const LOW_STOCK_UNITS = 20;
 
 /** Today at a glance for the owner's phone (morning digest uses the same numbers). */
 export async function ownerDigest(db: Database, userId: string, tenantId: string): Promise<OwnerDigest> {
@@ -179,8 +194,80 @@ export async function ownerDigest(db: Database, userId: string, tenantId: string
       attention: { stockExceptions: Number(a.se), reviewQueue: Number(a.rq), seriousComplaints: Number(a.sc), countsToApprove: Number(a.ca),
         expiringIn30Days: Number(a.ex), unsyncedBills: Number(a.ub) },
       khataOutstandingPaisa: Number(a.kh),
+      ...(await dashboardExtras(tx, tenantId)),
     };
   });
+}
+
+type Tx = { query: <T>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }> };
+
+/** Charts and lists for the owner dashboard. Runs inside the caller's RLS-guarded transaction. */
+async function dashboardExtras(tx: Tx, tenantId: string): Promise<Pick<OwnerDigest, "trend" | "previous30Paisa" | "monthly" | "topMedicines" | "recent" | "stock">> {
+  const today = "(now() at time zone 'Asia/Karachi')::date";
+  const localDay = "(s.sold_at at time zone 'Asia/Karachi')::date";
+  // Bounds on the raw column too, passed as plain parameters: comparing a column with a constant is leakproof,
+  // so Postgres applies it BEFORE the per-row RLS check, and the policy runs on the window only, not on every
+  // sale ever made. (An expression with `at time zone` is not leakproof and would be checked after RLS.)
+  const b = (await tx.query<{ d29: string; d59: string; m11: string }>(
+    `select (${today} - 29)::timestamp at time zone 'Asia/Karachi' as d29, (${today} - 59)::timestamp at time zone 'Asia/Karachi' as d59,
+            (date_trunc('month', ${today}) - interval '11 months')::timestamp at time zone 'Asia/Karachi' as m11`)).rows[0]!;
+  const trend = (await tx.query<{ day: string; n: string; t: string }>(
+    `select to_char(d, 'YYYY-MM-DD') as day, count(s.id) as n, coalesce(sum(s.total_paisa), 0) as t
+       from generate_series(${today} - 29, ${today}, interval '1 day') d
+       left join public.sales s on s.tenant_id = $1 and s.sold_at >= $2::timestamptz and ${localDay} = d::date
+      group by d order by d`, [tenantId, b.d29])).rows.map((r) => ({ day: r.day, sales: Number(r.n), totalPaisa: Number(r.t) }));
+  const prev = (await tx.query<{ t: string }>(
+    `select coalesce(sum(total_paisa), 0) as t from public.sales s
+      where s.tenant_id = $1 and s.sold_at >= $2::timestamptz and s.sold_at < $3::timestamptz and ${localDay} between ${today} - 59 and ${today} - 30`, [tenantId, b.d59, b.d29])).rows[0]!;
+  const monthly = (await tx.query<{ m: string; t: string }>(
+    `select to_char(m, 'YYYY-MM') as m, coalesce(sum(s.total_paisa), 0) as t
+       from generate_series(date_trunc('month', ${today}) - interval '11 months', date_trunc('month', ${today}), interval '1 month') m
+       left join public.sales s on s.tenant_id = $1
+                                and s.sold_at >= $2::timestamptz
+                                and date_trunc('month', ${localDay}) = m
+      group by m order by m`, [tenantId, b.m11])).rows.map((r) => ({ month: r.m, totalPaisa: Number(r.t) }));
+  const top = (await tx.query<{ name: string; strength: string; bills: string; t: string; daily: number[] }>(
+    `with l as (
+       select s.id, ${localDay} as day, l ->> 'packId' as pack, l -> 'snapshot' ->> 'name' as name,
+              coalesce(l -> 'snapshot' ->> 'strength', '') as strength, coalesce((l ->> 'net')::bigint, 0) as net
+         from public.sales s, jsonb_array_elements(s.lines) l
+        where s.tenant_id = $1 and s.sold_at >= $2::timestamptz and ${localDay} > ${today} - 30),
+     top as (
+       select name, strength, count(distinct id) as bills, sum(net) as t
+         from l where name is not null group by name, strength order by t desc limit 5),
+     per_day as (
+       select l.name, l.strength, l.day, sum(l.net) as net
+         from l join top using (name, strength) group by l.name, l.strength, l.day)
+     -- One pass over the lines, then zero-fill 30 days per top medicine (not a rescan per day).
+     select top.name, top.strength, top.bills, top.t,
+            array_agg(coalesce(p.net, 0)::float8 order by d) as daily
+       from top
+       cross join generate_series(${today} - 29, ${today}, interval '1 day') d
+       left join per_day p on p.name = top.name and p.strength = top.strength and p.day = d::date
+      group by top.name, top.strength, top.bills, top.t
+      order by top.t desc`, [tenantId, b.d29])).rows
+    .map((r) => ({ name: r.name, strength: r.strength, bills: Number(r.bills), totalPaisa: Number(r.t), daily: r.daily.map(Number) }));
+  const recent = (await tx.query<{ kind: "sale" | "receipt"; at: string; amount: string; label: string }>(
+    `(select 'sale' as kind, s.sold_at as at, s.total_paisa as amount,
+             jsonb_array_length(s.lines)::text || case when jsonb_array_length(s.lines) = 1 then ' item' else ' items' end as label
+        from public.sales s where s.tenant_id = $1 order by s.sold_at desc limit 6)
+     union all
+     (select 'receipt', g.received_at, g.invoice_total_paisa, coalesce(sp.name, 'Supplier') || ' · invoice ' || g.invoice_no
+        from public.goods_receipts g left join public.suppliers sp on sp.id = g.supplier_id
+       where g.tenant_id = $1 order by g.received_at desc limit 6)
+     order by at desc limit 6`, [tenantId])).rows
+    .map((r) => ({ kind: r.kind, at: new Date(r.at).toISOString(), amountPaisa: Number(r.amount), label: r.label }));
+  const stock = (await tx.query<{ ins: string; low: string; out: string }>(
+    `with p as (
+       select o.pack_id, coalesce(sum(b.on_hand) filter (where b.status = 'eligible' and b.expiry >= ${today}), 0) as qty
+         from public.offers o left join public.lot_balances b on b.pack_id = o.pack_id and b.tenant_id = o.tenant_id and b.branch_id = o.branch_id
+        where o.tenant_id = $1 group by o.pack_id)
+     select count(*) filter (where qty >= ${LOW_STOCK_UNITS}) as ins, count(*) filter (where qty > 0 and qty < ${LOW_STOCK_UNITS}) as low,
+            count(*) filter (where qty <= 0) as out from p`, [tenantId])).rows[0]!;
+  return {
+    trend, previous30Paisa: Number(prev.t), monthly, topMedicines: top, recent,
+    stock: { inStock: Number(stock.ins), low: Number(stock.low), out: Number(stock.out) },
+  };
 }
 
 export type OnboardingStatus = Record<"licenceVerified" | "branch" | "till" | "tillOnline" | "pharmacist" | "cashier" | "prices" | "openingStock" | "firstSale" | "firstSync" | "shiftClosed", boolean>;

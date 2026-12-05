@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contrastRatio, requiredPairs, themes, toCssVariables } from "../src/tokens";
+import { contrastRatio, requiredPairs, statCards, themes, toCssVariables } from "../src/tokens";
 
 describe("design tokens meet WCAG 2.2 AA", () => {
   for (const [name, theme] of Object.entries(themes)) {
@@ -9,6 +9,13 @@ describe("design tokens meet WCAG 2.2 AA", () => {
         expect(contrastRatio(pair.fg, pair.bg)).toBeGreaterThanOrEqual(pair.min);
       });
     }
+  }
+
+  for (const [tone, c] of Object.entries(statCards)) {
+    it(`stat card ${tone}: text ≥ 4.5:1 on both gradient stops`, () => {
+      expect(contrastRatio(c.text, c.from)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.text, c.to)).toBeGreaterThanOrEqual(4.5);
+    });
   }
 
   it("matches the ratios published in the design plan", () => {

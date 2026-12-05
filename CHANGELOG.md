@@ -5,6 +5,8 @@ Notable changes, newest first. Dates are absolute (README convention 2). Detaile
 ## Unreleased
 
 ### Added
+- Counter **UI v2** (reference: `docs/design/reference/mtk-dashboard-reference.png`): navy sidebar shell (menu button on phones), and the **owner dashboard** (`/owner`, now labelled "Dashboard"): gradient stat cards, sales chart (7 days, 30 days, 12 months), top five medicines with sparklines, recent sales and goods received, stock ring (in stock, low, out), monthly bars, needs-attention list. Charts are plain SVG with keyboard focus and a screen-reader table, no chart library. New tokens: sidebar colours, card border, stat-card gradients (contrast tested on both stops).
+- `ownerDigest` returns the 30-day trend, the 30 days before it, 12 months, top medicines, recent activity and stock levels. Demo mode seeds a year of sample sales (`seedDemoHistory`; set `MTK_DEMO_HISTORY=0` to skip it).
 - `apps/web`: marketing site for MTK Meds with real counter screenshots, licensed photos (credits at `/credits`), pricing from the billing seed, security, privacy and terms pages (privacy and terms are drafts for legal review), and a demo-request form forwarded to `MTK_LEADS_WEBHOOK_URL`.
 - `apps/web/hadi-medical-hall`: showcase storefront using the marketplace listing rules (controlled medicines never listed, medicine-only discount, 24-hour stock freshness, one pharmacy per order, click-and-collect, prescription quote). Unconfirmed shop details are marked as placeholders and the page is `noindex`.
 - Counter **Setup → Opening stock: dry run**: checks `opening_stock.csv` in the browser with row errors, duplicates and a printout for signing.
