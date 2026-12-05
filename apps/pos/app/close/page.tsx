@@ -5,6 +5,7 @@ import { closeShift, formatPKR, parseRupees, type Tender } from "@mtk/domain";
 import { getMeta, queueOperation, setMeta, type LocalSale } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb } from "@/lib/till";
+import { Notice } from "@/components/ui";
 
 function CloseView({ onChange }: { onChange: () => void }) {
   const [sales, setSales] = useState<LocalSale[]>([]);
@@ -62,7 +63,7 @@ function CloseView({ onChange }: { onChange: () => void }) {
         <div className="field"><label htmlFor="reason">Explain the variance (required)</label><textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></div>
       )}
       <button type="button" className="btn primary" disabled={!close || !close.canClose(reason)} onClick={() => void submit()}>Close shift</button>
-      {done && <p className="notice ok" role="status">{done}</p>}
+      {done && <Notice tone="ok">{done}</Notice>}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Notice } from "@/components/ui";
 
 /** Ask for a password-reset e-mail. Same answer whether or not the account exists. */
 export default function ForgotPasswordPage() {
@@ -28,7 +29,7 @@ export default function ForgotPasswordPage() {
         <div className="field"><label htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {error && <p className="notice block" role="alert">{error}</p>}
-        {message && <p className="notice" role="status">{message}</p>}
+        {message && <Notice tone="ok">{message}</Notice>}
         <button type="submit" className="btn primary" disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
       </form>
       <p className="muted"><a href="/login">Back to sign-in</a></p>

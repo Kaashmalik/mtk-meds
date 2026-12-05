@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { dryRunOpeningStock, formatPKR, type DryRun, type OpeningStockRow } from "@mtk/domain";
+import { Notice } from "@/components/ui";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const PREVIEW_ROWS = 25;
@@ -43,11 +44,11 @@ export function ImportDryRun() {
       {error && <p className="notice block" role="alert">{error}</p>}
       {result && (
         <>
-          <p className={`notice ${clean ? "ok" : "block"}`} role="status">
+          <Notice tone={clean ? "ok" : "block"}>
             <strong>{result.file}:</strong> {result.totalRows} row{result.totalRows === 1 ? "" : "s"} read · {result.accepted.length} accepted ·{" "}
             {result.errors.length} error{result.errors.length === 1 ? "" : "s"} · {result.duplicates.length} duplicate{result.duplicates.length === 1 ? "" : "s"}.{" "}
             {clean ? "Ready to sign." : "Fix the rows below in the spreadsheet, save, and check again."}
-          </p>
+          </Notice>
           {result.errors.length > 0 && (
             <table className="admin-table">
               <caption className="sr-only">Rows with errors</caption>

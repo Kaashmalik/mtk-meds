@@ -5,6 +5,7 @@ import { formatPKR, pakistanDate, parseRupees, search, supplierPosition, threeWa
 import { getMeta, queueOperation, type CatalogItem } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb, type CachedSupplier } from "@/lib/till";
+import { Notice, type Tone } from "@/components/ui";
 
 interface Ledger { supplierId: string; name: string; entries: SupplierEntry[] }
 interface Order { id: string; supplierId: string; status: string; lines: { packId: string; qty: number; price: number }[]; received: { packId: string; paidQty: number; unitPrice: number }[]; createdAt: string }
@@ -17,7 +18,7 @@ function SuppliersView({ onChange }: { onChange: () => void }) {
   const [suppliers, setSuppliers] = useState<CachedSupplier[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [offline, setOffline] = useState(false);
-  const [msg, setMsg] = useState<{ tone: string; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
   const [action, setAction] = useState<{ kind: "return" | "credit" | "payment"; supplierId: string } | null>(null);
   const [form, setForm] = useState({ q: "", lotId: "", qty: "", amount: "", ref: "", reason: "" });
   const [po, setPo] = useState<{ supplierId: string; q: string; lines: { packId: string; qty: number; price: number }[]; qty: string; price: string; pick: CatalogItem | null }>({ supplierId: "", q: "", lines: [], qty: "", price: "", pick: null });
@@ -62,8 +63,8 @@ function SuppliersView({ onChange }: { onChange: () => void }) {
 
   return (
     <div className="stack">
-      {offline && <p className="notice warn" role="status">Balances need a connection. You can still record returns, credits and payments; they apply on sync.</p>}
-      {msg && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
+      {offline && <Notice tone="warn">Balances need a connection. You can still record returns, credits and payments; they apply on sync.</Notice>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <section className="panel pad">
         <h1>Suppliers</h1>
         <ul className="list">

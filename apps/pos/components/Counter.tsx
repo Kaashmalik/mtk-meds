@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog, useAnnounce } from "@/components/ui";
 import {
   alternativesFor,
   buildLasaIndex,
@@ -64,7 +65,13 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
   const [qty, setQty] = useState("");
   const [active, setActive] = useState(0);
   const [cart, setCart] = useState<CartRow[]>([]);
-  const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "block"; text: string } | null>(null);
+  const [notice, setNoticeState] = useState<{ tone: "ok" | "warn" | "block"; text: string } | null>(null);
+  const announce = useAnnounce();
+  // Every counter message is spoken, even when it repeats ("Added …" for the same pack twice).
+  const setNotice = useCallback((n: { tone: "ok" | "warn" | "block"; text: string }) => {
+    setNoticeState(n);
+    announce(n.text, n.tone === "block" ? "assertive" : "polite");
+  }, [announce]);
   const [tenderKind, setTenderKind] = useState<"cash" | "raast_qr" | "credit">("cash");
   const [customers, setCustomers] = useState<CachedCustomer[]>([]);
   const [customerId, setCustomerId] = useState("");
@@ -111,14 +118,12 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      // While the payment review is open the page behind is inert: the dialog handles its own keys (Escape).
+      if (reviewing) return;
       if (e.key === "F2" || (e.key === "/" && !typing)) {
         e.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
-      } else if (e.key === "Escape" && reviewing) {
-        e.preventDefault();
-        setReviewing(false);
-        searchRef.current?.focus();
       } else if (e.altKey && e.key.toLowerCase() === "p" && cart.length > 0) {
         e.preventDefault();
         setReviewing(true);
@@ -264,7 +269,7 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
         </div>
         {(() => { const n = subscriptionNotice(sell); return n && <p className={`notice ${n.tone}`} role={n.tone === "block" ? "alert" : "status"}>{n.text}</p>; })()}
         {stale && <p className="notice block" role="alert">Safety data is out of date (last checked {safetyAt ? new Date(safetyAt).toLocaleString("en-PK") : "never"}). New sales are paused until the till syncs.</p>}
-        {notice && <p className={`notice ${notice.tone}`} role={notice.tone === "block" ? "alert" : "status"}>{notice.text}</p>}
+        {notice && <p className={`notice ${notice.tone}`}>{notice.text}</p>}
         <ul id="results" className="results" role="listbox" aria-label="Matching packs">
           {result.hits.map((h, i) => {
             const name = displayName(h.item.brand, lasaIndex);
@@ -340,11 +345,15 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
         )}
       </section>
 
-      {reviewing && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="review-title">
-          <div className="dialog">
-            <h2 id="review-title">Review payment · {formatPKR(total)}</h2>
-            <p className="muted">Check the actual packs and strengths before confirming.</p>
+      <Dialog open={reviewing} title={<>Review payment · {formatPKR(total)}</>} describedBy="review-hint"
+        onClose={() => setReviewing(false)}
+        returnFocus={() => searchRef.current}
+        actions={<>
+          <button type="button" className="btn" onClick={() => setReviewing(false)}>Back to sale</button>
+          <button type="button" className="btn primary" onClick={() => void confirmSale()}
+            disabled={change < 0 || (tenderKind === "credit" && (!customer || customer.balance + total > customer.limit))}>Confirm and save</button>
+        </>}>
+            <p className="muted" id="review-hint">Check the actual packs and strengths before confirming.</p>
             <fieldset className="tenders">
               <legend>Payment method</legend>
               <label><input type="radio" name="tender" checked={tenderKind === "cash"} onChange={() => setTenderKind("cash")} /> Cash</label>
@@ -365,7 +374,7 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
             ) : tenderKind === "cash" ? (
               <div className="field">
                 <label htmlFor="received">Cash received (PKR)</label>
-                <input id="received" inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} placeholder={(total / 100).toFixed(2)} autoFocus />
+                <input id="received" inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} placeholder={(total / 100).toFixed(2)} data-autofocus />
                 {change > 0 && <p className="notice ok">Change due: <strong>{formatPKR(change)}</strong></p>}
                 {change < 0 && <p className="notice block" role="alert">Short by {formatPKR(-change)}</p>}
               </div>
@@ -375,14 +384,7 @@ export function Counter({ onSaved }: { onSaved: () => void }) {
                 I can see <strong>{formatPKR(total)}</strong> received in the banking app. (Leave unticked to verify at shift close.)
               </label>
             )}
-            <div className="dialog-actions">
-              <button type="button" className="btn" onClick={() => setReviewing(false)}>Back to sale</button>
-              <button type="button" className="btn primary" onClick={() => void confirmSale()}
-                disabled={change < 0 || (tenderKind === "credit" && (!customer || customer.balance + total > customer.limit))}>Confirm and save</button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
 
       {lastSale && (
         <section className="receipt print-only" aria-label="Receipt">

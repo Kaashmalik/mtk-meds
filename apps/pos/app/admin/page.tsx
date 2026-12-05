@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LIFECYCLE_TRANSITIONS, PLAN_CYCLES, PLAN_ENTITLEMENT_KEYS, PLAN_LIMIT_KEYS, formatPKR, planChangeProblems, type AdminRole, type PlanChanges, type TenantLifecycle } from "@mtk/domain";
 import type { BillingDocument, BillingSummary, OpsPanels } from "@mtk/server";
+import { Field, Notice, Row, StatusBadge, useToast } from "@/components/ui";
 
 interface Tenant {
   id: string; name: string; lifecycle: TenantLifecycle; lifecycleReason: string | null; licenceNumber: string | null;
@@ -74,12 +75,12 @@ function NewPharmacyForm({ plans, onDone }: { plans: { id: string; name: string 
         <button type="submit" className="btn primary" disabled={busy}>{busy ? "Creating…" : "Create pharmacy"}</button>
       </form>
       {created && (
-        <div className="notice ok" role="status">
+        <Notice tone="ok">
           <p><strong>{created.name}</strong> created. {created.ownerInvited
             ? <>An invitation went to <span dir="ltr">{created.ownerEmail}</span> to choose a password.</>
             : <><span dir="ltr">{created.ownerEmail}</span> already had an account and signs in with it.</>}</p>
           <p>Give the owner this Till ID for their first counter computer: <code style={{ userSelect: "all" }}>{created.deviceId}</code></p>
-        </div>
+        </Notice>
       )}
     </details>
   );
@@ -178,7 +179,7 @@ function LasaEditor({ rows, onSave, onRemove }: {
           <input id="lasa-reason" maxLength={500} value={f.reason} placeholder="ISMP list 2026; reported near miss" onChange={(e) => setF({ ...f, reason: e.target.value })} /></div>
         <p id="lasa-help" className="muted small">Tall Man form: the same letters, with the parts that differ in capitals.</p>
         {!spellingOk && <p className="notice block" role="alert">The Tall Man form must spell &ldquo;{name}&rdquo;; only capital letters may differ.</p>}
-        {groupClash && <p className="notice warn" role="status">{name} is already in group &ldquo;{existing!.group}&rdquo;. Moving it can weaken the check: request its removal first, then add it again.</p>}
+        {groupClash && <Notice tone="warn">{name} is already in group &ldquo;{existing!.group}&rdquo;. Moving it can weaken the check: request its removal first, then add it again.</Notice>}
         <span className="actions"><button type="submit" className="btn primary" disabled={!ok}>{existing ? "Update Tall Man form" : "Add name"}</button></span>
       </form>
       <div className="field"><label htmlFor="lasa-filter">Filter</label>
@@ -236,9 +237,12 @@ function PlansPanel({ plans, canEdit, onPropose }: { plans: Plan[]; canEdit: boo
   const plan = plans.find((p) => p.id === editing);
   const diff = plan && f ? planDiff(plan, f) : {};
   const problems = plan && f ? (Object.keys(diff).length ? planChangeProblems(diff) : []) : [];
-  const num = (k: "trialDays" | "graceDays" | "expiringWindowDays" | "restrictedToCancelDays", label: string) => f && (
-    <div className="field"><label htmlFor={`pl-${k}`}>{label}</label>
-      <input id={`pl-${k}`} type="number" min={0} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>
+  // The domain check's messages start with these words; show each one under its own field.
+  const PROBLEM_PREFIX = { trialDays: "trial days", graceDays: "grace days", expiringWindowDays: "expiring window", restrictedToCancelDays: "restricted-to-cancel" } as const;
+  const num = (k: keyof typeof PROBLEM_PREFIX, label: string) => f && (
+    <Field id={`pl-${k}`} label={label} error={problems.find((x) => x.startsWith(PROBLEM_PREFIX[k])) ?? null}>
+      {(p) => <input {...p} type="number" min={0} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
+    </Field>
   );
   return (
     <section className="panel pad stack">
@@ -246,13 +250,13 @@ function PlansPanel({ plans, canEdit, onPropose }: { plans: Plan[]; canEdit: boo
       <p className="muted">A change creates the next version after a second super admin approves it. Pharmacies already subscribed keep their version until they change plan.</p>
       <ul className="list">
         {plans.map((p) => (
-          <li key={p.id} className="stack">
-            <span><strong>{p.name}</strong> <span className="muted">({p.id} v{p.version})</span> · {formatPKR(p.pricePaisa)} / {p.cycle}
-              {" "}<span className="pill neutral">{p.onThisVersion} on this version</span>{p.onOlderVersions > 0 && <> <span className="pill neutral">{p.onOlderVersions} on older versions</span></>}</span>
-            <span className="muted small">Trial {p.trialDays} days · grace {p.graceDays} days · &ldquo;expiring&rdquo; from {p.expiringWindowDays} days before · cancelled {p.restrictedToCancelDays} days after restriction ·{" "}
+          <Row key={p.id}
+            title={<><strong>{p.name}</strong> <span className="muted">({p.id} v{p.version})</span> · {formatPKR(p.pricePaisa)} / {p.cycle}
+              {" "}<StatusBadge tone="neutral">{p.onThisVersion} on this version</StatusBadge>{p.onOlderVersions > 0 && <> <StatusBadge tone="neutral">{p.onOlderVersions} on older versions</StatusBadge></>}</>}
+            meta={<>Trial {p.trialDays} days · grace {p.graceDays} days · &ldquo;expiring&rdquo; from {p.expiringWindowDays} days before · cancelled {p.restrictedToCancelDays} days after restriction ·{" "}
               {PLAN_LIMIT_KEYS.map((k) => `${LIMIT_LABELS[k]} ${p.limits[k] ?? "—"}`).join(" · ")} ·{" "}
-              {PLAN_ENTITLEMENT_KEYS.filter((k) => p.entitlements[k]).map((k) => ENTITLEMENT_LABELS[k]).join(", ") || "no extras"}</span>
-            {canEdit && editing !== p.id && <span className="actions"><button type="button" className="btn small" onClick={() => { setEditing(p.id); setF(formOf(p)); }}>Propose changes…</button></span>}
+              {PLAN_ENTITLEMENT_KEYS.filter((k) => p.entitlements[k]).map((k) => ENTITLEMENT_LABELS[k]).join(", ") || "no extras"}</>}
+            actions={canEdit && editing !== p.id ? <button type="button" className="btn small" onClick={() => { setEditing(p.id); setF(formOf(p)); }}>Propose changes…</button> : undefined}>
             {editing === p.id && f && (
               <form className="stack" onSubmit={(e) => { e.preventDefault(); if (Object.keys(diff).length && !problems.length) void onPropose(p.id, diff).then(() => setEditing(null)); }}>
                 <div className="form-row">
@@ -281,7 +285,7 @@ function PlansPanel({ plans, canEdit, onPropose }: { plans: Plan[]; canEdit: boo
                 </span>
               </form>
             )}
-          </li>
+          </Row>
         ))}
       </ul>
     </section>
@@ -366,6 +370,7 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [flagForm, setFlagForm] = useState({ key: "", description: "", enabled: false, rolloutPercent: 0 });
+  const toast = useToast();
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin", { cache: "no-store" });
@@ -380,6 +385,8 @@ export default function AdminPage() {
     const res = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await res.json();
     setMsg(res.ok ? { ok: true, text: out.result && typeof out.result === "object" ? `${done}: ${JSON.stringify(out.result)}` : done } : { ok: false, text: out.error });
+    // The detailed result stays at the top of the page; the toast shows (and speaks) it where the admin is.
+    toast(res.ok ? done : (out.error ?? "Could not complete that"), res.ok ? "ok" : "block");
     await load();
   }
   const reason = (what: string) => {
@@ -431,7 +438,7 @@ export default function AdminPage() {
       <main className="stack pad">
         <h1>Control plane</h1>
         {error && <p className="notice block" role="alert">{error}</p>}
-        {msg && <p className={`notice ${msg.ok ? "ok" : "block"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p>}
+        {msg && <p className={`notice ${msg.ok ? "ok" : "block"}`}>{msg.text}</p>}
 
         {data && data.health.length > 0 && (
           <section className="panel pad">

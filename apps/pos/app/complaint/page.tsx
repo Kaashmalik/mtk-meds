@@ -5,6 +5,7 @@ import { COMPLAINT_TAGS, COMPLAINT_TAG_LABELS as LABELS, type ComplaintTag } fro
 import { queueOperation } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb } from "@/lib/till";
+import { Notice } from "@/components/ui";
 
 
 /** Bilingual complaint intake (Catalog §3). Draft Urdu — needs native-speaker and pharmacist sign-off. */
@@ -39,10 +40,10 @@ function ComplaintView({ onChange }: { onChange: () => void }) {
            "اگر کوئی شدید بیمار ہو یا فوری خطرے میں ہو تو ابھی ہنگامی طبی مدد حاصل کریں۔ MTK کا انتظار نہ کریں۔")}
       </p>
       {done ? (
-        <p className="notice ok" role="status">
+        <Notice tone="ok">
           {t("Saved on this device. MTK has not received it yet — a case number is issued when it syncs.",
              "اس ڈیوائس پر محفوظ ہو گیا۔ MTK کو ابھی موصول نہیں ہوا — سنک ہونے پر کیس نمبر جاری ہوگا۔")}
-        </p>
+        </Notice>
       ) : (
         <>
           <fieldset className="tags"><legend>{t("What is it about? (choose any)", "شکایت کس بارے میں ہے؟")}</legend>

@@ -5,13 +5,14 @@ import { formatPKR, parseRupees } from "@mtk/domain";
 import { getMeta, queueOperation, setMeta } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb, type CachedCustomer } from "@/lib/till";
+import { Notice, type Tone } from "@/components/ui";
 
 function KhataView({ onChange }: { onChange: () => void }) {
   const [customers, setCustomers] = useState<CachedCustomer[]>([]);
   const [payFor, setPayFor] = useState<CachedCustomer | null>(null);
   const [amount, setAmount] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", limit: "" });
-  const [msg, setMsg] = useState<{ tone: string; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
 
   const [reminders, setReminders] = useState<{ due: number; sms: boolean } | null>(null);
   useEffect(() => { void getMeta<CachedCustomer[]>(tillDb(), "customers").then((c) => setCustomers(c ?? [])); }, []);
@@ -62,8 +63,8 @@ function KhataView({ onChange }: { onChange: () => void }) {
     <section className="panel pad stack">
       <h1>Khata · customer credit</h1>
       {reminders && reminders.due > 0 && (
-        <p className="notice warn" role="status">{reminders.due} customer(s) owe money and have not been reminded this week.{" "}
-          <button type="button" className="btn small" onClick={() => void sendReminders()}>{reminders.sms ? "Send SMS reminders" : "Mark reminded"}</button></p>
+        <Notice tone="warn">{reminders.due} customer(s) owe money and have not been reminded this week.{" "}
+          <button type="button" className="btn small" onClick={() => void sendReminders()}>{reminders.sms ? "Send SMS reminders" : "Mark reminded"}</button></Notice>
       )}
       <ul className="list">
         {customers.map((c) => (
@@ -90,7 +91,7 @@ function KhataView({ onChange }: { onChange: () => void }) {
         </div>
         <button type="button" className="btn" disabled={!form.name.trim()} onClick={() => void addCustomer()}>Add customer</button>
       </details>
-      {msg && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <p className="muted">Reminders never include medicine names (gap analysis §2.3). SMS reminders arrive in Phase 4.</p>
     </section>
   );

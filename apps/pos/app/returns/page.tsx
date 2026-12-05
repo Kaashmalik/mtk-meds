@@ -5,6 +5,7 @@ import { formatPKR, fromBaseUnits, quoteReturn, type PricedLine, type PriorRetur
 import { getMeta, queueOperation, setMeta, type LocalSale } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb } from "@/lib/till";
+import { Notice, type Tone } from "@/components/ui";
 
 interface LocalReturn extends PriorReturn { saleOpId: string }
 
@@ -15,7 +16,7 @@ function ReturnsView({ onChange }: { onChange: () => void }) {
   const [lineIndex, setLineIndex] = useState(0);
   const [qty, setQty] = useState("");
   const [reason, setReason] = useState("");
-  const [msg, setMsg] = useState<{ tone: string; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -71,7 +72,7 @@ function ReturnsView({ onChange }: { onChange: () => void }) {
           <button type="button" className="btn primary" disabled={!quote || reason.trim().length < 3} onClick={() => void submit()}>Record return</button>
         </>
       )}
-      {msg && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </section>
   );
 }

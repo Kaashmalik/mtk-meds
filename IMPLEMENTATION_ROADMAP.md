@@ -61,14 +61,14 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
 - [ ] TypeScript strict mode, linting and formatting enforced in CI — strict TypeScript and lint (unused code) enforced in CI; no formatter configured yet
 - [ ] Environments: local → preview (per pull request) → staging → production, with separate Supabase projects
 - [x] Database migrations versioned in git, **with no manual production changes** — `pnpm db:migrate` records each file in `_mtk_migrations`; runs as a deploy step
-- [ ] CI pipeline: type-check, unit tests, RLS tests, e2e smoke, bundle-size budget (initial POS JS ≤ 200 KB gzip) — all but e2e smoke in CI; budget via `scripts/bundle-budget.mjs` (counter: 183 KB gzip, 5 December 2026). `pnpm e2e:live` exists but needs a deployed app, so it is not in CI
+- [ ] CI pipeline: type-check, unit tests, RLS tests, e2e smoke, bundle-size budget (initial POS JS ≤ 200 KB gzip) — all but e2e smoke in CI; budget via `scripts/bundle-budget.mjs` (counter: 185 KB gzip, 5 December 2026). `pnpm e2e:live` exists but needs a deployed app, so it is not in CI
 - [ ] Error tracking and structured logs with **no Rx or patient data in logs**
 - [ ] Secrets in a managed store; service-role key never shipped to clients
 - [ ] Branch protection: pull-request review required, main always deployable
 
 ### Design (owner: designer)
 - [x] Design tokens (light/dark/high contrast) from Design §2 published in `packages/ui` — 29 contrast tests pass
-- [ ] Core components: field, row, dialog, status badge, toast, live region
+- [x] Core components: field, row, dialog, status badge, toast, live region — `apps/pos/components/ui.tsx` (5 December 2026; in the app because only the apps have React). Payment review uses the modal dialog (focus kept inside, Escape, focus back to search); inserted status messages are spoken through one pair of live regions; admin results also show as a toast; the plan form uses Field, Row and StatusBadge. Other pages move over as they are touched
 - [ ] Register storyboard: scan → review → save → print/reprint → held payment
 
 **Exit gate (all must pass)**

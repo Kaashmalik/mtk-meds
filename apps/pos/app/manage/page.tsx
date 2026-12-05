@@ -5,6 +5,7 @@ import { deviceAlerts, formatPKR, search, type DeviceHealth } from "@mtk/domain"
 import { queueOperation, type CatalogItem } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb } from "@/lib/till";
+import { Notice } from "@/components/ui";
 
 interface ManageData {
   userId: string;
@@ -96,7 +97,7 @@ ${d.name} still holds ${d.pendingCount} unsynced bill(s). Take a recovery copy f
     <div className="stack">
       <h1>Manage</h1>
       {error && <p className="notice block" role="alert">{error}</p>}
-      {msg && <p className="notice ok" role="status">{msg}</p>}
+      {msg && <Notice tone="ok">{msg}</Notice>}
       {data?.role === "owner" && (
         <section className="panel pad">
           <h2>MTK Meds support access</h2>
@@ -167,10 +168,10 @@ ${d.name} still holds ${d.pendingCount} unsynced bill(s). Take a recovery copy f
           </form>
         )}
         {newTill && (
-          <p className="notice ok" role="status">
+          <Notice tone="ok">
             <strong>{newTill.name}</strong> enrolled. On that computer open MTK Meds, choose Sign in and enter this Till ID:{" "}
             <code style={{ userSelect: "all" }}>{newTill.id}</code>
-          </p>
+          </Notice>
         )}
       </section>
       {data?.role === "owner" && (

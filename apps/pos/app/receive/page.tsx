@@ -5,6 +5,7 @@ import { applyLandedCost, baseUnitsPer, costReceiptLine, formatPKR, parseRupees,
 import { getMeta, queueOperation, type CatalogItem } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb, type CachedSupplier } from "@/lib/till";
+import { Notice, type Tone } from "@/components/ui";
 
 function ReceiveView({ onChange }: { onChange: () => void }) {
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
@@ -15,7 +16,7 @@ function ReceiveView({ onChange }: { onChange: () => void }) {
   const [pack, setPack] = useState<CatalogItem | null>(null);
   const [form, setForm] = useState({ batch: "", expiry: "", paid: "", bonus: "0", price: "" });
   const [lines, setLines] = useState<CostedReceiptLine[]>([]);
-  const [msg, setMsg] = useState<{ tone: string; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
   const [freight, setFreight] = useState("");
   const [orders, setOrders] = useState<{ id: string; supplierId: string; status: string; createdAt: string }[]>([]);
   const [poId, setPoId] = useState("");
@@ -95,7 +96,7 @@ function ReceiveView({ onChange }: { onChange: () => void }) {
           <button type="button" className="btn" onClick={addLine}>Add line</button>
         </div>
       )}
-      {msg && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {lines.length > 0 && (
         <table className="cart">
           <thead><tr><th>Product</th><th>Batch / expiry</th><th>Paid + bonus</th><th className="num">Cost / unit</th><th className="num">Line</th></tr></thead>

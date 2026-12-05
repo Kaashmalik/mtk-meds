@@ -100,6 +100,22 @@ input, textarea { font: inherit; color: var(--mtk-text); background: var(--mtk-s
 .tenders { border: 0; padding: 0; margin: 12px 0; display: flex; gap: 16px; }
 .tenders label, .check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+/* Native <dialog> (components/ui.tsx Dialog): same look as .overlay + .dialog. */
+dialog.dialog { width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+dialog.dialog::backdrop { background: rgb(15 23 42 / 0.55); }
+dialog.dialog:focus-visible { outline: none; }
+
+/* Toasts (components/ui.tsx UiProvider): corner stack, spoken through the live regions. */
+.toasts { position: fixed; inset-block-end: 16px; inset-inline-end: 16px; z-index: 50; list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 8px; width: min(380px, calc(100% - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 8px; margin: 0; box-shadow: 0 6px 20px rgb(15 23 42 / 0.18); }
+.toast > span { flex: 1; overflow-wrap: anywhere; }
+.toast-close { border: 0; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; min-width: 32px; min-height: 32px; cursor: pointer; }
+.notice.neutral { background: var(--mtk-status-neutral-bg); color: var(--mtk-status-neutral-fg); }
+.field-error { color: var(--mtk-status-block-fg); font-size: 0.85rem; font-weight: 600; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--mtk-status-block-fg); }
+.row-title { overflow-wrap: anywhere; }
+@media print { .toasts { display: none !important; } }
 
 .close { max-width: 640px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

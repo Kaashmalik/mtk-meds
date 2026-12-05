@@ -7,6 +7,7 @@ import type { RecoveryFile } from "@mtk/domain";
 import { ImportDryRun } from "@/components/ImportDryRun";
 import { TillShell } from "@/components/TillShell";
 import { syncNow, tillDb } from "@/lib/till";
+import { Notice, type Tone } from "@/components/ui";
 
 interface Check { label: string; ok: boolean; detail: string; required: boolean }
 
@@ -15,7 +16,7 @@ function SetupView() {
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [rejected, setRejected] = useState<OutboxEntry[]>([]);
   const [pass, setPass] = useState("");
-  const [recMsg, setRecMsg] = useState<{ tone: string; text: string } | null>(null);
+  const [recMsg, setRecMsg] = useState<{ tone: Tone; text: string } | null>(null);
 
   async function doExport() {
     try {
@@ -77,7 +78,7 @@ function SetupView() {
         ))}
       </ul>
       {checks && (ready
-        ? <p className="notice ok" role="status"><strong>Ready for offline billing</strong> (cash and QR). Still test: scan, test receipt, disconnect, reopen, test sale, reconnect.</p>
+        ? <Notice tone="ok"><strong>Ready for offline billing</strong> (cash and QR). Still test: scan, test receipt, disconnect, reopen, test sale, reconnect.</Notice>
         : <p className="notice block" role="alert">Not ready for offline billing yet. Fix the items marked ✕.</p>)}
       <button type="button" className="btn" onClick={() => void run()}>Check again</button>
       <p className="muted">Installing in another browser creates a separate till with its own local data.</p>
@@ -98,7 +99,7 @@ function SetupView() {
           Replay a copy… <input type="file" accept="application/json" className="sr-only" disabled={pass.length < 10} onChange={(e) => void doImport(e.target.files?.[0])} />
         </label>
       </div>
-      {recMsg && <p className={`notice ${recMsg.tone}`} role="status">{recMsg.text}</p>}
+      {recMsg && <Notice tone={recMsg.tone}>{recMsg.text}</Notice>}
 
       <ImportDryRun />
     </section>

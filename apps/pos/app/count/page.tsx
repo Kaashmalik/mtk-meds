@@ -5,6 +5,7 @@ import { search, unitLabel } from "@mtk/domain";
 import { queueOperation, type CatalogItem } from "@mtk/sync";
 import { TillShell } from "@/components/TillShell";
 import { tillDb } from "@/lib/till";
+import { Notice } from "@/components/ui";
 
 /** Blind count: the expected quantity is deliberately NOT shown (Master §1 workflow 3). */
 function CountView({ onChange }: { onChange: () => void }) {
@@ -52,7 +53,7 @@ function CountView({ onChange }: { onChange: () => void }) {
           <button type="button" className="btn primary" disabled={Object.values(counts).every((v) => !v)} onClick={() => void submit()}>Save count</button>
         </>
       )}
-      {msg && <p className="notice ok" role="status">{msg}</p>}
+      {msg && <Notice tone="ok">{msg}</Notice>}
     </section>
   );
 }
