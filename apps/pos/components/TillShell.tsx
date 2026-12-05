@@ -83,7 +83,7 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
   }
 
   return (
-    <div className="shell">
+    <div className="shell till">
       <aside className="sidebar" data-open={menuOpen || undefined}>
         <div className="sidebar-top">
           <strong className="brand"><span className="brand-mark" aria-hidden="true">M</span>MTK Meds<span className="brand-sub">Counter</span></strong>

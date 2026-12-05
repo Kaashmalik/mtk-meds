@@ -11,8 +11,16 @@ kbd { font: 600 0.72rem ui-monospace, monospace; border: 1px solid var(--mtk-bor
 .pad { padding: 16px; }
 :focus-visible { outline: 3px solid var(--mtk-focus); outline-offset: 2px; }
 
-/* UI v2 shell: navy sidebar on wide screens, a compact bar with a menu button on phones. */
-.shell { min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+/* Top bar: admin console and marketplace. */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 10px 16px; background: var(--mtk-surface); border-bottom: 1px solid var(--mtk-border); }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.topbar nav a { padding: 8px 12px; border-radius: 8px; color: var(--mtk-text); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.topbar nav a[aria-current="page"] { background: var(--mtk-status-neutral-bg); font-weight: 600; }
+.topbar .brand { display: inline; color: var(--mtk-cta-fill); font-size: inherit; padding: 0; }
+.topbar .role { margin-left: auto; }
+/* UI v2 till shell: navy sidebar on wide screens, a compact bar with a menu button on phones. */
+.shell.till { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
 .workspace { min-width: 0; display: flex; flex-direction: column; }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 12px;
   background: var(--mtk-sidebar-bg); color: var(--mtk-sidebar-text); }
@@ -31,7 +39,7 @@ kbd { font: 600 0.72rem ui-monospace, monospace; border: 1px solid var(--mtk-bor
 .sidebar .role .muted, .sidebar .version { color: var(--mtk-sidebar-muted); }
 .sidebar .role select { min-height: 36px; padding: 4px 8px; }
 @media (max-width: 860px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell.till { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; padding: 10px 12px; gap: 10px; }
   .menu-toggle { display: inline-block; }
   .sidebar:not([data-open]) nav, .sidebar:not([data-open]) .role { display: none; }
@@ -102,7 +110,7 @@ input, textarea { font: inherit; color: var(--mtk-text); background: var(--mtk-s
 @media print {
   body { background: #fff; color: #000; }
   .shell { display: block; }
-  .sidebar, .workspace > *:not(main), .counter > *:not(.receipt), .overlay { display: none !important; }
+  .shell > *:not(main):not(.workspace), .workspace > *:not(main), .counter > *:not(.receipt), .overlay { display: none !important; }
   .print-only { display: block; width: 72mm; font: 12px/1.4 ui-monospace, monospace; }
   .receipt table { width: 100%; }
 }
