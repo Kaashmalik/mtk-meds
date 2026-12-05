@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { LIFECYCLE_TRANSITIONS, formatPKR, type AdminRole, type TenantLifecycle } from "@mtk/domain";
+import { LIFECYCLE_TRANSITIONS, PLAN_CYCLES, PLAN_ENTITLEMENT_KEYS, PLAN_LIMIT_KEYS, formatPKR, planChangeProblems, type AdminRole, type PlanChanges, type TenantLifecycle } from "@mtk/domain";
 import type { BillingDocument, BillingSummary, OpsPanels } from "@mtk/server";
 
 interface Tenant {
@@ -12,6 +12,10 @@ interface Approval { id: string; action: string; tenantId: string | null; payloa
 interface Flag { key: string; description: string; enabled: boolean; killed: boolean; rolloutPercent: number }
 interface Override { flagKey: string; scope: string; scopeId: string; enabled: boolean }
 interface Health { tenantId: string; tenantName: string; lifecycle: string; subscriptionState: string | null; devices: number; silentDevices: number; pendingBills: number; oldestPendingAt: string | null; openConflicts: number; lastSeenAt: string | null }
+interface Plan {
+  id: string; version: number; name: string; pricePaisa: number; cycle: string; limits: Record<string, number>; entitlements: Record<string, boolean>;
+  trialDays: number; graceDays: number; expiringWindowDays: number; restrictedToCancelDays: number; onThisVersion: number; onOlderVersions: number;
+}
 interface AdminData {
   me: { userId: string; role: AdminRole; demo: boolean };
   tenants: Tenant[]; approvals: Approval[]; flags: Flag[]; overrides: Override[]; health: Health[];
@@ -23,7 +27,7 @@ interface AdminData {
   ops: OpsPanels | null;
   exports: { id: string; status: string; createdAt: string; tenantName: string }[];
   templates: { template: string; lang: "en" | "ur"; subject: string; body: string; version: number }[];
-  plans: { id: string; version: number; name: string; pricePaisa: number; cycle: string; limits: Record<string, number> }[];
+  plans: Plan[];
 }
 
 /** Record a payment against an unpaid invoice, with optional proof upload. */
@@ -197,6 +201,93 @@ function LasaEditor({ rows, onSave, onRemove }: {
   );
 }
 
+const LIMIT_LABELS: Record<string, string> = { branches: "Branches", registers: "Tills", users: "Staff accounts" };
+const ENTITLEMENT_LABELS: Record<string, string> = { owner_mobile: "Owner dashboard", transfers: "Branch transfers" };
+
+/** Only the fields that differ from the current version (what the second admin approves). */
+function planDiff(p: Plan, f: PlanForm): PlanChanges {
+  const c: PlanChanges = {};
+  if (f.name.trim() !== p.name) c.name = f.name.trim();
+  const price = Math.round(Number(f.rupees) * 100);
+  if (price !== p.pricePaisa) c.pricePaisa = price;
+  if (f.cycle !== p.cycle) c.cycle = f.cycle as NonNullable<PlanChanges["cycle"]>;
+  for (const [k, v] of [["trialDays", f.trialDays], ["graceDays", f.graceDays], ["expiringWindowDays", f.expiringWindowDays], ["restrictedToCancelDays", f.restrictedToCancelDays]] as const) {
+    if (Number(v) !== p[k]) c[k] = Number(v);
+  }
+  for (const k of PLAN_LIMIT_KEYS) if (Number(f.limits[k]) !== p.limits[k]) (c.limits ??= {})[k] = Number(f.limits[k]);
+  for (const k of PLAN_ENTITLEMENT_KEYS) if (f.entitlements[k] !== (p.entitlements[k] === true)) (c.entitlements ??= {})[k] = f.entitlements[k] === true;
+  return c;
+}
+interface PlanForm {
+  name: string; rupees: string; cycle: string; trialDays: string; graceDays: string; expiringWindowDays: string; restrictedToCancelDays: string;
+  limits: Record<string, string>; entitlements: Record<string, boolean>;
+}
+const formOf = (p: Plan): PlanForm => ({
+  name: p.name, rupees: String(p.pricePaisa / 100), cycle: p.cycle, trialDays: String(p.trialDays), graceDays: String(p.graceDays),
+  expiringWindowDays: String(p.expiringWindowDays), restrictedToCancelDays: String(p.restrictedToCancelDays),
+  limits: Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, String(p.limits[k] ?? "")])),
+  entitlements: Object.fromEntries(PLAN_ENTITLEMENT_KEYS.map((k) => [k, p.entitlements[k] === true])),
+});
+
+/** Plan catalogue: every change is a two-person request that creates the next version. */
+function PlansPanel({ plans, canEdit, onPropose }: { plans: Plan[]; canEdit: boolean; onPropose: (planId: string, changes: PlanChanges) => Promise<void> }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [f, setF] = useState<PlanForm | null>(null);
+  const plan = plans.find((p) => p.id === editing);
+  const diff = plan && f ? planDiff(plan, f) : {};
+  const problems = plan && f ? (Object.keys(diff).length ? planChangeProblems(diff) : []) : [];
+  const num = (k: "trialDays" | "graceDays" | "expiringWindowDays" | "restrictedToCancelDays", label: string) => f && (
+    <div className="field"><label htmlFor={`pl-${k}`}>{label}</label>
+      <input id={`pl-${k}`} type="number" min={0} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>
+  );
+  return (
+    <section className="panel pad stack">
+      <h2>Plans</h2>
+      <p className="muted">A change creates the next version after a second super admin approves it. Pharmacies already subscribed keep their version until they change plan.</p>
+      <ul className="list">
+        {plans.map((p) => (
+          <li key={p.id} className="stack">
+            <span><strong>{p.name}</strong> <span className="muted">({p.id} v{p.version})</span> · {formatPKR(p.pricePaisa)} / {p.cycle}
+              {" "}<span className="pill neutral">{p.onThisVersion} on this version</span>{p.onOlderVersions > 0 && <> <span className="pill neutral">{p.onOlderVersions} on older versions</span></>}</span>
+            <span className="muted small">Trial {p.trialDays} days · grace {p.graceDays} days · &ldquo;expiring&rdquo; from {p.expiringWindowDays} days before · cancelled {p.restrictedToCancelDays} days after restriction ·{" "}
+              {PLAN_LIMIT_KEYS.map((k) => `${LIMIT_LABELS[k]} ${p.limits[k] ?? "—"}`).join(" · ")} ·{" "}
+              {PLAN_ENTITLEMENT_KEYS.filter((k) => p.entitlements[k]).map((k) => ENTITLEMENT_LABELS[k]).join(", ") || "no extras"}</span>
+            {canEdit && editing !== p.id && <span className="actions"><button type="button" className="btn small" onClick={() => { setEditing(p.id); setF(formOf(p)); }}>Propose changes…</button></span>}
+            {editing === p.id && f && (
+              <form className="stack" onSubmit={(e) => { e.preventDefault(); if (Object.keys(diff).length && !problems.length) void onPropose(p.id, diff).then(() => setEditing(null)); }}>
+                <div className="form-row">
+                  <div className="field"><label htmlFor="pl-name">Name</label><input id="pl-name" value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
+                  <div className="field"><label htmlFor="pl-price">Price (rupees)</label><input id="pl-price" type="number" min={0} step="0.01" value={f.rupees} onChange={(e) => setF({ ...f, rupees: e.target.value })} /></div>
+                  <div className="field"><label htmlFor="pl-cycle">Cycle</label>
+                    <select id="pl-cycle" value={f.cycle} onChange={(e) => setF({ ...f, cycle: e.target.value })}>{PLAN_CYCLES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+                </div>
+                <div className="form-row">
+                  {num("trialDays", "Trial days")}{num("graceDays", "Grace days")}{num("expiringWindowDays", "\u201cExpiring\u201d window (days)")}{num("restrictedToCancelDays", "Restricted → cancelled (days)")}
+                </div>
+                <div className="form-row">
+                  {PLAN_LIMIT_KEYS.map((k) => (
+                    <div className="field" key={k}><label htmlFor={`pl-l-${k}`}>{LIMIT_LABELS[k]}</label>
+                      <input id={`pl-l-${k}`} type="number" min={1} value={f.limits[k]} onChange={(e) => setF({ ...f, limits: { ...f.limits, [k]: e.target.value } })} /></div>
+                  ))}
+                  {PLAN_ENTITLEMENT_KEYS.map((k) => (
+                    <label className="check" key={k}><input type="checkbox" checked={f.entitlements[k]} onChange={(e) => setF({ ...f, entitlements: { ...f.entitlements, [k]: e.target.checked } })} /> {ENTITLEMENT_LABELS[k]}</label>
+                  ))}
+                </div>
+                {Object.keys(diff).length > 0 && <p className="muted small">Changes: <code>{JSON.stringify(diff)}</code></p>}
+                {problems.length > 0 && <p className="notice block" role="alert">{problems.join("; ")}</p>}
+                <span className="actions">
+                  <button type="submit" className="btn primary" disabled={!Object.keys(diff).length || problems.length > 0}>Request approval</button>
+                  <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
+                </span>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const JOB_LABELS: Record<string, string> = { backup: "Database backup", subscription_expiry: "Subscription job", restore_drill: "Restore drill" };
 
 /** Operations: scheduled jobs (backups, restore drills), payment webhooks, error sources, till responsiveness, open alerts. */
@@ -363,6 +454,11 @@ export default function AdminPage() {
 
         {data?.ops && <OpsPanel ops={data.ops} />}
 
+        {data && is("super_admin", "billing", "auditor") && (
+          <PlansPanel plans={data.plans} canEdit={is("super_admin")}
+            onPropose={(planId, changes) => startRequest("plan.update", null, undefined, { planId, changes })} />
+        )}
+
         {data?.billing && (
           <section className="panel pad">
             <h2>Billing</h2>
@@ -463,11 +559,6 @@ export default function AdminPage() {
           <h2>Two-person approvals</h2>
           <p className="muted">Nobody can approve their own request. After approval, the requester or approver runs it; approvals lapse after 7 days.</p>
           <div className="actions">
-            <button type="button" className="btn small" onClick={() => {
-              const planId = window.prompt("Plan id (core, professional, chain)"); if (!planId) return;
-              const rupees = Number(window.prompt("New monthly price in rupees")); if (!(rupees > 0)) return;
-              void startRequest("plan.price_change", null, undefined, { planId, pricePaisa: Math.round(rupees * 100) });
-            }}>Change a plan price</button>
             <button type="button" className="btn small" onClick={() => {
               const key = window.prompt("Setting (e.g. safety_staleness_hours)"); if (!key) return;
               const raw = window.prompt("New value (JSON)"); if (raw === null) return;

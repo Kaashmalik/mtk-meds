@@ -195,7 +195,7 @@ Domain-level evidence toward Phase 2 gates (logic only, not device tests): dupli
 - [x] Full tenant export and offboarding job
 
 ### Subscriptions (Master §6, D-20)
-- [ ] Plan catalogue editor: price, cycle, trial, grace, limits, entitlements, versioning (super admin + second approver) — price changes create a new version through two-person approval; other fields not yet editable
+- [x] Plan catalogue editor: price, cycle, trial, grace, limits, entitlements, versioning (super admin + second approver) — `plan.update` (5 December 2026): any field, checked in the app and again in the database, creates the next version; subscribers keep theirs; the audit entry keeps the previous values
 - [ ] Per-tenant subscription screen: plan, dates, auto-renew, overrides (discount, extension, comp period, pause, upgrade/downgrade) — all done except **pause** (policy not defined)
 - [x] Manual payments with proof; invoices, credit notes, receipts (English/Urdu)
 - [x] Daily idempotent job at 00:05 PKT plus on-payment trigger; full state machine incl. Suspended, Cancelled, Archived — job endpoint done; production scheduler still to configure

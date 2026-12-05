@@ -255,5 +255,35 @@ do $$ begin
 exception when insufficient_privilege then null; end $$;
 reset role;
 
+-- ---------- 12. plan catalogue: two-person update creates a new version ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f2');
+insert into public.approval_requests (id, action, payload, reason) values
+  ('90000000-0000-0000-0000-000000000003', 'plan.update',
+   '{"planId": "core", "changes": {"trialDays": 30, "graceDays": 10, "limits": {"users": 8}, "entitlements": {"transfers": true}}}',
+   'pilot feedback: longer trial'),
+  ('90000000-0000-0000-0000-000000000004', 'plan.update',
+   '{"planId": "core", "changes": {"limits": {"tills": 3}}}', 'bad key');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f3');
+select public.approve_request('90000000-0000-0000-0000-000000000003');
+select public.approve_request('90000000-0000-0000-0000-000000000004');
+select public.execute_request('90000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.execute_request('90000000-0000-0000-0000-000000000004');
+  raise exception 'ASSERTION FAILED: unknown limit key accepted';
+exception when raise_exception then
+  if sqlerrm like 'ASSERTION%' then raise; end if;
+end $$;
+reset role;
+select pg_temp.assert((select version from public.plans where id = 'core' and active) = (select max(version) from public.plans where id = 'core'),
+  'only the newest core version is active');
+select pg_temp.assert((select trial_days = 30 and grace_days = 10 and (limits->>'users')::int = 8 and (limits->>'registers')::int = 1
+                         and (entitlements->>'transfers')::boolean and price_paisa = 400000
+                         from public.plans where id = 'core' and active), 'changes applied, everything else carried over');
+select pg_temp.assert((select plan_version from public.subscriptions where tenant_id = '10000000-0000-0000-0000-00000000000a') = 1,
+  'existing subscriber keeps its version');
+select pg_temp.assert(exists (select 1 from public.admin_audit_log where action = 'executed.plan.update' and after ? 'before'),
+  'plan update audited with the previous values');
+
 select 'ALL DATABASE TESTS PASSED' as result;
 rollback;

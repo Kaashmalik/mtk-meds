@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { TenantLifecycle } from "@mtk/domain";
+import { planChangeProblems, type TenantLifecycle } from "@mtk/domain";
 import {
   AuthError, approveRequest, asUser, createTenant, findOrInviteUser, normaliseEmail, billingSummary, buildTenantExport, changePlan, executeRequest, issueCreditNote, issueInvoice, listBillingDocuments,
   payInvoice, pendingAliases, reviewAlias, listLasa, saveLasa, loadOpsPanels, voidInvoice, killFeature, platformHealth, rejectRequest, requestApproval,
@@ -38,7 +38,12 @@ export async function GET() {
       exports: ["super_admin", "auditor"].includes(admin.role)
         ? await q(`select e.id, e.status, e.created_at as "createdAt", t.name as "tenantName" from public.tenant_exports e
                      join public.tenants t on t.id = e.tenant_id order by e.created_at desc limit 20`) : [],
-      plans: await q(`select id, version, name, price_paisa as "pricePaisa", cycle, limits, active from public.plans where active order by price_paisa`),
+      plans: await q(`select p.id, p.version, p.name, p.price_paisa as "pricePaisa", p.cycle, p.limits, p.entitlements, p.active,
+                             p.trial_days as "trialDays", p.grace_days as "graceDays", p.expiring_window_days as "expiringWindowDays",
+                             p.restricted_to_cancel_days as "restrictedToCancelDays",
+                             (select count(*)::int from public.subscriptions s where s.plan_id = p.id and s.plan_version = p.version) as "onThisVersion",
+                             (select count(*)::int from public.subscriptions s where s.plan_id = p.id and s.plan_version < p.version) as "onOlderVersions"
+                        from public.plans p where p.active order by p.price_paisa`),
       audit: admin.role === "auditor" ? await q(`select id, actor, action, tenant_id as "tenantId", reason, created_at as "createdAt"
                                                    from public.admin_audit_log order by id desc limit 100`) : [],
     };
@@ -71,6 +76,11 @@ export async function POST(request: Request) {
       case "verifyLicence":
         await verifyLicence(db, admin.userId, str(b.tenantId), str(b.licenceNumber, 60), str(b.validUntil, 10), reason); break;
       case "requestApproval":
+        if (b.kind === "plan.update") {
+          const pl = (b.payload ?? {}) as { planId?: unknown; changes?: unknown };
+          const problems = typeof pl.planId === "string" && pl.planId ? planChangeProblems(pl.changes) : ["choose a plan"];
+          if (problems.length) return NextResponse.json({ error: problems.join("; ") }, { status: 400 });
+        }
         result = await requestApproval(db, admin.userId, str(b.kind) as ApprovalAction, str(b.tenantId) || null,
           (b.payload && typeof b.payload === "object" ? b.payload : {}) as Record<string, unknown>, reason); break;
       case "createTenant": {
