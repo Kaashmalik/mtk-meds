@@ -28,3 +28,9 @@ pnpm db:test      # migrations + RLS and integrity gates (PGlite)
 - CI must be green: typecheck, lint, unit, DB gates on PostgreSQL 17, both Next builds, counter JS budget, container build.
 - Material product or policy changes go into [DECISIONS.md](DECISIONS.md) first.
 - Add a line under *Unreleased* in [CHANGELOG.md](CHANGELOG.md).
+
+## Commits
+
+- Author: **Muhammad Kashif &lt;kaash0542@gmail.com&gt;** (the repository's git user). Commits made with AI coding tools use this author too.
+- **No `Co-Authored-By:` lines** or other tool attribution in commit messages or pull request descriptions.
+- Message style: `type(scope): summary` (`feat`, `fix`, `docs`, …), then a short body saying what changed and why.
