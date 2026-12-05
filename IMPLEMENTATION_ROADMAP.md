@@ -202,7 +202,7 @@ Domain-level evidence toward Phase 2 gates (logic only, not device tests): dupli
 - [x] Signed entitlement token on tills (expires at end + grace); offline tills restrict on schedule
 - [x] Auto-off verified: new sales blocked; in-progress sale, bill sync, history, export and recall alerts still work; marketplace listings hidden — listings hidden verified in the Phase 5 marketplace test
 - [x] Instant reactivation on payment; token refresh on next sync
-- [ ] Notification engine: T−14/7/3/1, day 0, grace daily, restriction, payment receipt, 30/55-day archive warnings; in-app, email, SMS, push; dedup per tenant and stage; delivery log — schedule, dedup, delivery log and in-log "payment received" done; sending through real email/SMS/push providers, and sending the payment notice out, not yet; no in-app notice screen yet
+- [ ] Notification engine: T−14/7/3/1, day 0, grace daily, restriction, payment receipt, 30/55-day archive warnings; in-app, email, SMS, push; dedup per tenant and stage; delivery log — schedule, dedup, delivery log and in-log "payment received" done; sending through real email/SMS/push providers, and sending the payment notice out, not yet; in-app notices on the owner dashboard done (5 December 2026: English/Urdu, values frozen when sent, shown on every plan, mark as read)
 - [x] Bilingual templates editable by super admin
 - [ ] Admin billing dashboard: expiring this week, in grace, restricted, failed payments, MRR, churn, revenue at risk; daily digest — all shown except **failed payments** (no provider yet; manual payments only) and the **daily digest** (needs the e-mail provider)
 - [x] Subscription status kept separate from licence status (expired licence blocks sales even when paid)

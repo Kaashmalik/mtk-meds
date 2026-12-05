@@ -206,3 +206,9 @@ select { font: inherit; color: var(--mtk-text); background: var(--mtk-surface); 
 .legend dd { margin: 0; font-weight: 700; }
 .key { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 @media (forced-colors: active) { .stat, .card { border: 1px solid CanvasText; } .chart .line, .spark-line { stroke: CanvasText; } }
+.notice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 26rem; overflow: auto; }
+.notice-list li { border: 1px solid var(--mtk-card-border); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+.notice-list li.unread { border-left: 4px solid var(--mtk-status-precaution-fg); background: var(--mtk-status-precaution-bg); color: var(--mtk-status-precaution-fg); }
+.notice-list li.unread .muted { color: inherit; }
+.notice-list p { margin: 2px 0 0; }
+.notices .actions { align-items: center; }

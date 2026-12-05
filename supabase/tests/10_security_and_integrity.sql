@@ -223,5 +223,37 @@ select pg_temp.assert(not exists (select 1 from public.lasa_entries where name =
 select pg_temp.assert(exists (select 1 from public.admin_audit_log where action = 'executed.safety.lasa_remove'
   and after -> 'removed' ->> 'display' = 'HYDROXYzine'), 'removal audited with the removed entry');
 
+-- ---------- 11. in-app notices: owner only, frozen values, mark read ----------
+-- An expiry-cycle notice, inserted the way the job does (as the database owner).
+insert into public.notification_log (key, tenant_id, stage, template, channels) values
+  ('70000000-0000-0000-0000-00000000000a:2026-12-31:T-14', '10000000-0000-0000-0000-00000000000a', 'T-14',
+   'subscription.ending_soon', array['in_app', 'email']),
+  ('70000000-0000-0000-0000-00000000000a:2026-11-30:EMAIL_ONLY', '10000000-0000-0000-0000-00000000000a', 'X',
+   'subscription.ending_soon', array['email']);
+select pg_temp.assert((select vars ->> 'sellUntil' from public.notification_log where key like '%:T-14') = '2027-01-07',
+  'sellUntil frozen from the key and the plan grace days');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.assert((select count(*) from public.owner_notices('10000000-0000-0000-0000-00000000000a')) = 2,
+  'owner sees in-app notices only (payment + T-14, not the e-mail-only one)');
+select pg_temp.assert((select vars ->> 'receipt' from public.owner_notices('10000000-0000-0000-0000-00000000000a') where stage = 'PAID')
+  = (select number from public.receipts limit 1), 'payment notice carries its own receipt');
+select pg_temp.assert((select (vars ->> 'amountPaisa')::bigint from public.owner_notices('10000000-0000-0000-0000-00000000000a') where stage = 'PAID') = 400000,
+  'payment notice carries its amount');
+select pg_temp.assert((select texts -> 'ur' ->> 'subject' from public.owner_notices('10000000-0000-0000-0000-00000000000a') where stage = 'T-14') is not null,
+  'Urdu text included');
+select pg_temp.assert(public.mark_notices_read('10000000-0000-0000-0000-00000000000a') = 2, 'owner marks notices read');
+select pg_temp.assert(public.mark_notices_read('10000000-0000-0000-0000-00000000000a') = 0, 'marking again changes nothing');
+do $$ begin
+  perform public.owner_notices('10000000-0000-0000-0000-00000000000b');
+  raise exception 'ASSERTION FAILED: owner A read pharmacy B notices';
+exception when insufficient_privilege then null; end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a2');
+do $$ begin
+  perform public.owner_notices('10000000-0000-0000-0000-00000000000a');
+  raise exception 'ASSERTION FAILED: cashier read owner notices';
+exception when insufficient_privilege then null; end $$;
+reset role;
+
 select 'ALL DATABASE TESTS PASSED' as result;
 rollback;

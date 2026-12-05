@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { formatPKR } from "@mtk/domain";
-import type { OnboardingStatus, OwnerDigest } from "@mtk/server";
+import type { OnboardingStatus, OwnerDigest, OwnerNotice } from "@mtk/server";
 import type { StatTone } from "@mtk/ui";
 import { TillShell } from "@/components/TillShell";
 import { BarChart, Donut, Sparkline, TrendChart, shortDay, shortMonth } from "@/components/charts";
@@ -172,23 +172,69 @@ function Dashboard({ d }: { d: OwnerDigest }) {
   );
 }
 
+/** Subscription notices (renewal dates, grace, payments): the in-app copy of what also goes by SMS and e-mail. */
+function Notices({ notices, onRead }: { notices: OwnerNotice[]; onRead: () => Promise<void> }) {
+  const [lang, setLang] = useState<"en" | "ur">("en");
+  const [busy, setBusy] = useState(false);
+  const unread = notices.filter((n) => !n.read).length;
+  return (
+    <Card title="Notices" className="notices" action={
+      <span className="actions">
+        {unread > 0 && <span className="pill warn">{unread} new</span>}
+        <span className="seg" role="group" aria-label="Language">
+          <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
+          <button type="button" aria-pressed={lang === "ur"} onClick={() => setLang("ur")} lang="ur">اردو</button>
+        </span>
+        {unread > 0 && <button type="button" className="btn small" disabled={busy}
+          onClick={() => { setBusy(true); void onRead().finally(() => setBusy(false)); }}>Mark all read</button>}
+      </span>
+    }>
+      <ul className="notice-list">
+        {notices.map((n) => {
+          const t = n.text[lang] ?? n.text.en ?? n.text.ur;
+          const shownLang = n.text[lang] ? lang : n.text.en ? "en" : "ur";
+          return (
+            <li key={n.key} className={n.read ? "" : "unread"}>
+              {t ? (
+                <div lang={shownLang} dir={shownLang === "ur" ? "rtl" : "ltr"}>
+                  <strong>{t.subject}</strong>
+                  <p>{t.body}</p>
+                </div>
+              ) : <p className="muted">This notice could not be shown. MTK Meds support can tell you what it said.</p>}
+              <span className="muted small">{!n.read && <span className="sr-only">New. </span>}
+                {new Date(n.sentAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 /** Owner dashboard: today, 30-day and 12-month sales, best sellers, stock, what needs attention, go-live checklist. */
 function OwnerView() {
-  const [data, setData] = useState<{ enabled: boolean; digest?: OwnerDigest; onboarding: OnboardingStatus } | null>(null);
+  const [data, setData] = useState<{ enabled: boolean; digest?: OwnerDigest; onboarding: OnboardingStatus; notices: OwnerNotice[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void fetch("/api/owner", { cache: "no-store" })
-      .then(async (r) => { const out = await r.json(); if (r.ok) setData(out); else setError(out.error ?? "Could not load the dashboard"); })
-      .catch(() => setError("Could not reach the server. Check the connection and reload."));
-  }, []);
+  const load = () => fetch("/api/owner", { cache: "no-store" })
+    .then(async (r) => { const out = await r.json(); if (r.ok) setData(out); else setError(out.error ?? "Could not load the dashboard"); })
+    .catch(() => setError("Could not reach the server. Check the connection and reload."));
+  useEffect(() => { void load(); }, []);
+  async function markRead() {
+    const r = await fetch("/api/owner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "markNoticesRead" }) });
+    if (!r.ok) { setError((await r.json().catch(() => ({}))).error ?? "Could not mark notices read"); return; }
+    await load();
+  }
+  const unreadFirst = data?.notices.some((n) => !n.read);
   const left = data ? STEPS.filter(([k]) => !data.onboarding[k]) : [];
   return (
     <div className="dash">
       <h1>Dashboard</h1>
       {error && <p className="notice block" role="alert">{error}</p>}
       {!data && !error && <p className="muted">Loading…</p>}
+      {data && unreadFirst && <Notices notices={data.notices} onRead={markRead} />}
       {data && !data.enabled && <p className="notice warn">The owner dashboard is part of the Professional and Chain plans.</p>}
       {data?.digest && <Dashboard d={data.digest} />}
+      {data && !unreadFirst && data.notices.length > 0 && <Notices notices={data.notices} onRead={markRead} />}
       {data && left.length > 0 && (
         <Card title="Go live in one day">
           <ol className="list">

@@ -90,3 +90,42 @@ export async function renderSubscriptionNotice(db: Database, n: SubscriptionNoti
     "select lang, subject, body from public.notice_templates where template = $1 order by lang", [n.template])).rows;
   return rows.map((t) => ({ lang: t.lang, subject: renderTemplate(t.subject, vars), body: renderTemplate(t.body, vars) }));
 }
+
+// ---------------------------------------------------------------- in-app notices (owners)
+
+export interface OwnerNotice {
+  key: string; stage: string; template: string; sentAt: string; read: boolean;
+  /** Rendered text per language; a language is left out if its template cannot be filled (never shown with a blank). */
+  text: Partial<Record<"en" | "ur", { subject: string; body: string }>>;
+}
+
+/** Template values as stored on the notice (frozen when it was sent). Amounts arrive as paisa. */
+function noticeVars(raw: Record<string, unknown> | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw ?? {})) {
+    if (k === "amountPaisa") out.amount = formatPKR(Number(v));
+    else if (v !== null && v !== undefined) out[k] = String(v);
+  }
+  return out;
+}
+
+/** The pharmacy's in-app subscription notices, newest first (owners only; checked in the database). */
+export async function ownerNotices(db: Database, userId: string, tenantId: string): Promise<OwnerNotice[]> {
+  const rows = await guarded(db, userId, async (tx) => (await tx.query<{
+    key: string; stage: string; template: string; sent_at: string; read_at: string | null;
+    vars: Record<string, unknown> | null; texts: Record<string, { subject: string; body: string }>;
+  }>("select * from public.owner_notices($1)", [tenantId])).rows);
+  return rows.map((r) => {
+    const vars = noticeVars(r.vars);
+    const text: OwnerNotice["text"] = {};
+    for (const lang of ["en", "ur"] as const) {
+      const t = r.texts?.[lang];
+      if (!t) continue;
+      try { text[lang] = { subject: renderTemplate(t.subject, vars), body: renderTemplate(t.body, vars) }; } catch { /* missing value: leave this language out */ }
+    }
+    return { key: r.key, stage: r.stage, template: r.template, sentAt: new Date(r.sent_at).toISOString(), read: r.read_at !== null, text };
+  });
+}
+
+export const markNoticesRead = (db: Database, userId: string, tenantId: string) =>
+  guarded(db, userId, async (tx) => Number((await tx.query<{ n: number }>("select public.mark_notices_read($1) as n", [tenantId])).rows[0]!.n));
