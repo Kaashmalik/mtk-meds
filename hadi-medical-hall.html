@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>Hadi Medical Hall Jhugiwala</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: retail storefront — utility strip, sticky header, hero with live ops panel, deal rail, product grid, store finder */
+:root{
+  --bg:#f3f6fa; --surface:#ffffff; --surface2:#e8eef6; --line:#d5dfeb;
+  --fg:#0f1f33; --muted:#5a6b80; --accent:#0e9f6e; --accent-ink:#ffffff; --accent-soft:#dcf3ea;
+  --ink:#0f2d52; --ink-fg:#eaf1fb; --ink-mute:#a8b9d3; --ink-line:#2c4a75; --ink2:#1a3b66; --glow:#6ee7b7;
+  --sale:#e0452f; --sale-soft:#fde6e1; --warn:#b26a00; --ok:#0e8f5f;
+  --display:"Sora",ui-sans-serif,system-ui,sans-serif; --body:"Inter",ui-sans-serif,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a1424; --surface:#111e33; --surface2:#182a44; --line:#243a57;
+  --fg:#e6eef9; --muted:#93a4bb; --accent:#34d399; --accent-ink:#052e1f; --accent-soft:#123a2e;
+  --ink:#071022; --ink-fg:#dfe9f7; --ink-line:#22385a; --ink2:#14284a;
+  --sale:#ff6b57; --sale-soft:#3a1d18; --warn:#f0a63a; --ok:#4ade80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1424; --surface:#111e33; --surface2:#182a44; --line:#243a57;
+  --fg:#e6eef9; --muted:#93a4bb; --accent:#34d399; --accent-ink:#052e1f; --accent-soft:#123a2e;
+  --ink:#071022; --ink-fg:#dfe9f7; --ink-line:#22385a; --ink2:#14284a;
+  --sale:#ff6b57; --sale-soft:#3a1d18; --warn:#f0a63a; --ok:#4ade80; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.demo{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:4px;background:var(--sale-soft);color:var(--sale)}
+
+/* strip + header */
+.strip{background:var(--ink);color:var(--ink-fg);font-size:13px}
+.strip .wrap{display:flex;gap:18px;align-items:center;justify-content:space-between;padding-block:7px;flex-wrap:wrap}
+.strip b{color:var(--glow)}
+.header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.header .wrap{display:flex;gap:16px;align-items:center;padding-block:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font:800 20px var(--display);text-decoration:none}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.search{flex:1 1 320px;display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);min-width:0}
+.search input{flex:1;border:0;background:transparent;padding:10px 12px;font:inherit;color:var(--fg);min-width:0}
+.search input:focus{outline:none}
+.search:focus-within{border-color:var(--accent)}
+.search button{border:0;background:var(--accent);color:var(--accent-ink);padding:0 16px;font-weight:600}
+.hdr-actions{display:flex;gap:10px;align-items:center}
+.city{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:9px 10px;font:inherit}
+.cart-btn{position:relative;border:0;background:var(--ink);color:var(--ink-fg);padding:9px 14px;border-radius:10px;font-weight:600;display:flex;gap:8px;align-items:center}
+.cart-btn .count{background:var(--accent);color:var(--accent-ink);border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font:600 12px var(--mono)}
+.cats{border-top:1px solid var(--line)}
+.cats .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px;scrollbar-width:none}
+.cats button{border:0;background:none;color:var(--muted);padding:7px 12px;border-radius:8px;white-space:nowrap;font-weight:500;font-size:14px}
+.cats button:hover,.cats button.on{background:var(--accent-soft);color:var(--accent)}
+
+/* hero */
+.hero{padding-block:28px 8px}
+.hero .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.promo{background:var(--ink);color:var(--ink-fg);border-radius:18px;padding:30px;position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:12px;min-width:0}
+.promo h1{font-size:clamp(28px,4vw,44px);line-height:1.08;font-weight:800}
+.promo h1 em{font-style:normal;color:var(--glow)}
+.promo p{color:var(--ink-mute);max-width:44ch;margin:14px 0 22px}
+.promo .ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink-fg);border:1.5px solid var(--ink-line)}
+.promo .trust{display:flex;gap:18px;margin-top:22px;font-size:13px;color:var(--ink-mute);flex-wrap:wrap}
+.promo .trust span::before{content:"✓ ";color:var(--glow);font-weight:700}
+.collage{display:grid;grid-template-columns:repeat(2,92px);gap:10px;align-content:center}
+.collage svg{width:92px;height:92px;border-radius:14px;background:var(--ink2)}
+.collage svg:nth-child(odd){transform:translateY(14px)}
+
+.live{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.live-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.live-hd h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--surface2);border-radius:10px;padding:10px 12px}
+.kpi .v{font:600 22px var(--mono);font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11.5px;color:var(--muted)}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;height:236px;overflow:hidden}
+.feed li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;padding:8px 10px;border-radius:9px;background:var(--bg);animation:slide .45s ease}
+@keyframes slide{from{transform:translateY(-8px);background:var(--accent-soft)}}
+.feed .tag{font:600 10.5px var(--mono);padding:3px 6px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em}
+.tag.placed{background:var(--accent-soft);color:var(--accent)}
+.tag.out{background:#fff1d6;color:var(--warn)}
+.tag.done{background:var(--surface2);color:var(--muted)}
+:root[data-theme="dark"] .tag.out{background:#3a2a10}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.out{background:#3a2a10}}
+.feed .what{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .what b{font-weight:600}
+.feed .ago{color:var(--muted);font:12px var(--mono)}
+
+/* sections */
+section{padding-block:26px}
+.sec-hd{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sec-hd h2{font-size:24px;font-weight:700}
+.sec-hd p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.timer{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.timer .num{background:var(--sale);color:#fff;padding:5px 8px;border-radius:7px;font-size:15px}
+
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 8px;text-align:center;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--fg)}
+.tile:hover{border-color:var(--accent)}
+.tile .ic{width:48px;height:48px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;min-width:0}
+.card .art{aspect-ratio:1;max-width:100%;border-radius:10px;background:var(--surface2);display:grid;place-items:center}
+.card .art svg{width:78%;height:78%}
+.badges{position:absolute;top:18px;left:18px;display:flex;gap:5px}
+.badge{font:600 11px var(--mono);padding:3px 7px;border-radius:6px}
+.badge.off{background:var(--sale);color:#fff}
+.badge.rx{background:var(--ink);color:var(--ink-fg)}
+.card h3{font:600 15px var(--body);line-height:1.3}
+.card .meta{font-size:12.5px;color:var(--muted);min-height:2.6em}
+.price{display:flex;align-items:baseline;gap:8px;margin-top:auto}
+.price .now{font:600 17px var(--mono)}
+.price s{color:var(--muted);font:13px var(--mono)}
+.stock{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.bar{height:5px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sale);transition:width .6s}
+.stock.low{color:var(--sale);font-weight:600}
+.add{border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:9px;padding:8px;font-weight:600}
+.add:hover{background:var(--accent);color:var(--accent-ink)}
+.add.in{background:var(--accent);color:var(--accent-ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+
+.refill{background:var(--accent-soft);border-radius:18px;padding:26px;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center}
+.refill h2{font-size:26px}
+.refill p{color:var(--muted);max-width:52ch}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;background:var(--surface);border-radius:12px;padding:12px}
+.step b{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 13px var(--mono)}
+.step span{font-size:14px}
+
+.stores{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.store{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.store h3{font-size:20px!important}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:13.5px}
+.hours .today{font-weight:700;color:var(--accent)}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.svc div{background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:500}
+.svc small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+@media (max-width:720px){.stores{grid-template-columns:1fr}}
+.store .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.store h3{font-size:15.5px}
+.pill{font:600 11px var(--mono);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.pill.open{background:var(--accent-soft);color:var(--ok)}
+.pill.closed{background:var(--surface2);color:var(--muted)}
+.store .addr{font-size:13px;color:var(--muted)}
+.store .row{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.store .row b{color:var(--fg);font-family:var(--mono);font-weight:600}
+
+footer{background:var(--ink);color:var(--ink-mute);margin-top:30px;font-size:14px}
+footer .wrap{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:24px;padding-block:36px}
+footer h4{color:var(--ink-fg);font:600 14px var(--display);margin:0 0 10px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+footer .fine{grid-column:1/-1;border-top:1px solid var(--ink-line);padding-top:16px;font-size:12.5px}
+
+/* cart drawer */
+.scrim{position:fixed;inset:0;background:rgba(5,15,18,.45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--surface);z-index:41;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 18px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) 18px;gap:12px;box-shadow:-10px 0 30px rgba(0,0,0,.2)}
+.drawer .hd{display:flex;justify-content:space-between;align-items:center}
+.drawer .x{border:0;background:var(--surface2);color:var(--fg);border-radius:8px;width:34px;height:34px}
+.lines{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.line{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;font-size:13.5px}
+.line svg{width:52px;height:52px;background:var(--surface2);border-radius:8px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.totals{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px;font-size:14px}
+.totals div{display:flex;justify-content:space-between}
+.totals .grand{font-weight:700;font-size:16px}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--ink-fg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+
+@media (max-width:980px){
+  .hero .wrap,.refill{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  footer .wrap{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .promo{grid-template-columns:1fr;padding:22px}
+  .collage{display:none}
+  .tiles{grid-template-columns:repeat(3,1fr)}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi .v{font-size:18px}
+  .hdr-actions .city{display:none}
+  .strip .hide-sm{display:none}
+  .card h3{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="strip"><div class="wrap">
+  <span>💊 <b>14% off all medicines</b> · 🛵 Home delivery within 45 minutes in Jhugiwala · Cash on delivery</span>
+  <span class="hide-sm">WhatsApp <span class="num">0324-9919301</span> · <span id="pkt" class="num">--:--</span> PKT</span>
+</div></div>
+
+<header class="header">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Hadi Medical Hall home">
+      <span class="mark"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="16" rx="1.5" fill="#fff"/><rect x="2" y="7" width="16" height="6" rx="1.5" fill="#fff"/></svg></span>
+      <span>Hadi Medical Hall<small style="display:block;font:500 11px var(--body);color:var(--muted);letter-spacing:.04em">JHUGIWALA</small></span>
+    </a>
+    <form class="search" id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Search medicines, brands or salts (e.g. paracetamol)" aria-label="Search products">
+      <button type="submit">Search</button>
+    </form>
+    <div class="hdr-actions">
+      <button class="cart-btn" id="cartBtn" type="button">Cart <span class="count num" id="cartCount">0</span></button>
+    </div>
+  </div>
+  <nav class="cats" aria-label="Categories"><div class="wrap" id="catNav"></div></nav>
+</header>
+
+<div class="hero"><div class="wrap">
+  <div class="promo">
+    <div>
+      <span style="display:inline-block;background:var(--sale);color:#fff;font:700 13px var(--mono);padding:6px 10px;border-radius:8px;margin-bottom:14px">14% OFF ALL MEDICINES · EVERY DAY</span>
+      <h1>Your trusted chemist in Jhugiwala, <em>now at your door</em></h1>
+      <p>Order on WhatsApp or online. A qualified pharmacist checks every order at our Jhugiwala shop and our rider brings it to your home. Pay cash when it arrives.</p>
+      <div class="ctas">
+        <button class="btn primary" type="button" id="rxBtn">Upload prescription</button>
+        <button class="btn ghost" type="button" onclick="document.getElementById('deals').scrollIntoView({behavior:'smooth'})">See today's deals</button>
+      </div>
+      <div class="trust"><span>DRAP-registered stock</span><span>Cold-chain for insulin</span><span>Free delivery over Rs 1,500</span></div>
+    </div>
+    <div class="collage" id="collage" aria-hidden="true"></div>
+  </div>
+
+  <aside class="live" aria-label="Live orders">
+    <div class="live-hd"><h3><span class="pulse"></span>Live at Hadi Medical Hall</h3><span class="demo">Demo data</span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kOrders">0</div><div class="l">Orders today</div></div>
+      <div class="kpi"><div class="v" id="kEta">0m</div><div class="l">Avg delivery time</div></div>
+      <div class="kpi"><div class="v" id="kRiders">0</div><div class="l">Riders on the road</div></div>
+    </div>
+    <ul class="feed" id="feed"></ul>
+  </aside>
+</div></div>
+
+<section><div class="wrap">
+  <div class="sec-hd"><div><h2>Shop by category</h2></div></div>
+  <div class="tiles" id="tiles"></div>
+</div></section>
+
+<section id="deals"><div class="wrap">
+  <div class="sec-hd">
+    <div><h2>Flash deals</h2><p>Every medicine is 14% below its printed price. Stock below updates as people order.</p></div>
+    <div class="timer">Ends in <span class="num" id="tH">00</span>:<span class="num" id="tM">00</span>:<span class="num" id="tS">00</span></div>
+  </div>
+  <div class="grid" id="dealGrid"></div>
+</div></section>
+
+<section id="shop"><div class="wrap">
+  <div class="sec-hd">
+    <div><h2>Best sellers this week</h2><p id="shopNote">Most-ordered products at Hadi Medical Hall.</p></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid" id="shopGrid"></div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="refill">
+    <div>
+      <h2>Refill &amp; Save on monthly medicines</h2>
+      <p>Set up your blood-pressure, diabetes or thyroid medicine once. We deliver it every month before you run out and take 8% off every refill.</p>
+      <button class="btn primary" type="button" id="refillBtn">Start a refill plan</button>
+    </div>
+    <div class="steps">
+      <div class="step"><b>1</b><span>Upload your prescription or pick from past orders.</span></div>
+      <div class="step"><b>2</b><span>Choose a delivery day. We send an SMS reminder 2 days before.</span></div>
+      <div class="step"><b>3</b><span>Pause, skip or cancel any month with no charge.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="stores"><div class="wrap">
+  <div class="sec-hd"><div><h2>Visit our shop</h2><p>Open status uses Pakistan time. The waiting count is a demo figure.</p></div></div>
+  <div class="stores" id="storeList"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <div><div class="logo" style="color:var(--ink-fg);margin-bottom:10px"><span class="mark"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="16" rx="1.5" fill="#fff"/><rect x="2" y="7" width="16" height="6" rx="1.5" fill="#fff"/></svg></span>Hadi Medical Hall</div>
+  <p style="margin:0;max-width:34ch">Genuine medicine from our licensed shop in Jhugiwala, delivered to your home.</p>
+  <p style="margin:10px 0 0">Owner: <span style="color:var(--ink-fg)">Syed Zafar Abbas</span><br>WhatsApp: <span class="num" style="color:var(--ink-fg)">0324-9919301</span></p></div>
+  <div><h4>Shop</h4><ul><li>Medicines</li><li>Baby care</li><li>Skin care</li><li>Health devices</li></ul></div>
+  <div><h4>Help</h4><ul><li>Track my order</li><li>Returns policy</li><li>Questions answered</li><li>Contact us</li></ul></div>
+  <div><h4>Shop</h4><ul><li>Jhugiwala</li><li>WhatsApp <span class="num">0324-9919301</span></li><li>Terms of service</li><li>Privacy policy</li></ul></div>
+  <div class="fine">Mockup. Product names, prices, stock and order activity are sample data for design review.</div>
+</div></footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Cart">
+  <div class="hd"><h3>Your cart</h3><button class="x" id="closeCart" type="button" aria-label="Close cart">✕</button></div>
+  <div class="lines" id="lines"></div>
+  <div class="totals" id="totals"></div>
+  <button class="btn primary" type="button" id="checkout">Place order · Cash on delivery</button>
+</aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const P=[
+ {id:1,n:'Panadol Extra',d:'Paracetamol + Caffeine · 10×10 tablets',p:412,o:460,k:'box',c:'#d62c3b',t:'PANADOL',cat:'Medicines'},
+ {id:2,n:'Brufen 400mg',d:'Ibuprofen · 3×10 tablets',p:262,o:290,k:'strip',c:'#e07b1a',t:'BRUFEN',cat:'Medicines'},
+ {id:3,n:'Augmentin 625mg',d:'Co-amoxiclav · 6 tablets',p:745,k:'box',c:'#2d6cc0',t:'AUGMENTIN',cat:'Medicines',rx:1},
+ {id:4,n:'Risek 20mg',d:'Omeprazole · 14 capsules',p:398,o:430,k:'box',c:'#7b3fa0',t:'RISEK',cat:'Medicines'},
+ {id:5,n:'Hydryllin Syrup',d:'Cough relief · 120 ml',p:178,k:'bottle',c:'#b5651d',t:'HYDRYLLIN',cat:'Medicines'},
+ {id:6,n:'Calpol Suspension',d:'Paracetamol 120mg/5ml · 90 ml',p:156,o:170,k:'bottle',c:'#c2185b',t:'CALPOL',cat:'Baby care'},
+ {id:7,n:'Glucophage 500mg',d:'Metformin · 5×10 tablets',p:310,k:'box',c:'#0f7f8a',t:'GLUCOPHAGE',cat:'Diabetes',rx:1},
+ {id:8,n:'Concor 5mg',d:'Bisoprolol · 30 tablets',p:540,k:'strip',c:'#c23b6e',t:'CONCOR',cat:'Heart & BP',rx:1},
+ {id:9,n:'Surbex-Z',d:'Multivitamin + zinc · 30 tablets',p:620,o:690,k:'jar',c:'#e2a21b',t:'SURBEX-Z',cat:'Vitamins'},
+ {id:10,n:'CaC-1000 Plus',d:'Calcium + Vitamin C · 10 effervescent',p:395,o:430,k:'tube',c:'#ef7d22',t:'CaC-1000',cat:'Vitamins'},
+ {id:11,n:'Pampers Baby-Dry Size 4',d:'Maxi, 9–14 kg · 52 diapers',p:3150,o:3600,k:'pack',c:'#1aa1a8',t:'BABY-DRY',cat:'Baby care'},
+ {id:12,n:'Cerelac Wheat',d:'Infant cereal, 6 months+ · 175 g',p:520,k:'jar',c:'#2b7bd1',t:'CERELAC',cat:'Baby care'},
+ {id:13,n:'Cetaphil Gentle Cleanser',d:'All skin types · 250 ml',p:2890,o:3250,k:'bottle',c:'#3a7bbf',t:'CETAPHIL',cat:'Skin care'},
+ {id:14,n:'Neutrogena Sunblock SPF 55',d:'Ultra sheer · 88 ml',p:2450,o:2700,k:'tube',c:'#e8a33d',t:'SPF 55',cat:'Skin care'},
+ {id:15,n:'Omron M2 BP Monitor',d:'Upper-arm, automatic',p:11950,o:13500,k:'device',c:'#24507a',t:'OMRON',cat:'Devices'},
+ {id:16,n:'Accu-Chek Instant Strips',d:'Glucose test strips · 50',p:3480,k:'box',c:'#1f8f4e',t:'ACCU-CHEK',cat:'Diabetes'},
+ {id:17,n:'Digital Thermometer',d:'Flexible tip · 10 sec reading',p:690,o:850,k:'thermo',c:'#2a9d8f',t:'',cat:'Devices'},
+ {id:18,n:'Dettol Antiseptic Liquid',d:'Surface & first aid · 500 ml',p:840,k:'bottle',c:'#2e8b3e',t:'DETTOL',cat:'Personal care'},
+ {id:19,n:'Peditral ORS',d:'Orange flavour · 20 sachets',p:440,o:480,k:'box',c:'#f07c1e',t:'PEDITRAL',cat:'Medicines'},
+ {id:20,n:'Ensure Vanilla',d:'Adult nutrition · 400 g',p:3290,o:3500,k:'jar',c:'#6b4bb5',t:'ENSURE',cat:'Vitamins'},
+];
+/* 14% off the printed price (MRP) on every medicine */
+const MED_DISCOUNT=0.14,MED_CATS=['Medicines','Diabetes','Heart & BP','Vitamins'],MED_IDS=[6];
+P.forEach(p=>{if(MED_CATS.includes(p.cat)||MED_IDS.includes(p.id)){const mrp=p.o||p.p;p.o=mrp;p.p=Math.round(mrp*(1-MED_DISCOUNT));p.med=1}});
+const CATS=['All','Medicines','Diabetes','Heart & BP','Vitamins','Baby care','Skin care','Devices','Personal care'];
+const DEAL_IDS=[1,11,15,13,10];
+const $=s=>document.querySelector(s);
+const rs=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+const off=p=>p.o?Math.round((1-p.p/p.o)*100):0;
+
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.min(255,Math.max(0,r+a));g=Math.min(255,Math.max(0,g+a));b=Math.min(255,Math.max(0,b+a));return `rgb(${r},${g},${b})`}
+function art(p){
+  const c=p.c,d=shade(c,-40),l=shade(c,60),t=p.t;
+  const label=(x,y,w,fs=11)=>t?`<text x="${x}" y="${y}" text-anchor="middle" font-family="Sora,Arial,sans-serif" font-weight="800" font-size="${Math.min(fs,w/(t.length*0.62))}" fill="#fff">${t}</text>`:'';
+  let s='';
+  switch(p.k){
+    case 'box':s=`<path d="M30 52 L50 36 L134 36 L114 52Z" fill="${l}"/><path d="M114 52 L134 36 L134 118 L114 134Z" fill="${d}"/><rect x="30" y="52" width="84" height="82" fill="#fff"/><rect x="30" y="52" width="84" height="30" fill="${c}"/>${label(72,72,76)}<rect x="40" y="94" width="50" height="5" rx="2" fill="#ccd"/><rect x="40" y="104" width="36" height="5" rx="2" fill="#dde"/><circle cx="100" cy="118" r="8" fill="${c}" opacity=".25"/>`;break;
+    case 'strip':s=`<rect x="22" y="46" width="116" height="70" rx="8" fill="#e8ecef" stroke="#c6ced4"/><rect x="22" y="46" width="116" height="18" rx="8" fill="${c}"/>${label(80,59,100,10)}${[0,1,2,3,4].map(i=>`<ellipse cx="${36+i*22}" cy="${80}" rx="8" ry="6" fill="#fff" stroke="#bbc"/><ellipse cx="${36+i*22}" cy="${102}" rx="8" ry="6" fill="#fff" stroke="#bbc"/>`).join('')}`;break;
+    case 'bottle':s=`<rect x="64" y="22" width="32" height="18" rx="3" fill="${d}"/><path d="M60 40 h40 v10 q18 6 18 26 v58 q0 8 -8 8 h-60 q-8 0 -8 -8 v-58 q0 -20 18 -26z" fill="${c}"/><rect x="48" y="78" width="64" height="44" rx="4" fill="#fff"/><rect x="48" y="78" width="64" height="16" fill="${l}"/>${label(80,90,58,9).replace('#fff','#123')}<rect x="56" y="102" width="40" height="4" rx="2" fill="#ccd"/><rect x="56" y="110" width="28" height="4" rx="2" fill="#dde"/><rect x="104" y="58" width="5" height="60" rx="2" fill="#fff" opacity=".25"/>`;break;
+    case 'tube':s=`<rect x="62" y="20" width="36" height="16" rx="3" fill="${d}"/><path d="M58 36 h44 l10 106 h-64z" fill="${c}"/><rect x="50" y="138" width="60" height="8" rx="2" fill="${d}"/><rect x="60" y="70" width="40" height="36" rx="4" fill="#fff" opacity=".9"/>${label(80,93,36,8).replace('#fff',d)}`;break;
+    case 'jar':s=`<rect x="44" y="30" width="72" height="20" rx="5" fill="${d}"/><rect x="40" y="48" width="80" height="90" rx="12" fill="${c}"/><rect x="40" y="72" width="80" height="42" fill="#fff"/>${label(80,98,70,12).replace('#fff',c)}<rect x="104" y="56" width="6" height="74" rx="3" fill="#fff" opacity=".25"/>`;break;
+    case 'pack':s=`<path d="M28 44 q52 -16 104 0 v86 q-52 14 -104 0z" fill="${c}"/><path d="M28 44 q52 -16 104 0 v14 q-52 -14 -104 0z" fill="${d}"/><circle cx="80" cy="88" r="24" fill="#fff"/><circle cx="80" cy="84" r="10" fill="#f6c9a8"/><path d="M66 102 q14 -12 28 0z" fill="#9ad"/>${label(80,126,90,11)}`;break;
+    case 'device':s=`<rect x="26" y="40" width="108" height="84" rx="14" fill="#f2f4f6" stroke="#cdd4da"/><rect x="40" y="52" width="80" height="40" rx="6" fill="#1b2a33"/><text x="80" y="80" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="20" fill="#7ef0c4">120/80</text><circle cx="62" cy="108" r="8" fill="${c}"/><circle cx="98" cy="108" r="8" fill="#cfd6dc"/><path d="M134 82 q16 0 16 22" stroke="#8a99a6" stroke-width="4" fill="none"/>${label(80,138,60,9).replace('#fff',c)}`;break;
+    case 'thermo':s=`<g transform="rotate(-35 80 80)"><rect x="70" y="22" width="20" height="96" rx="10" fill="#fff" stroke="#cdd4da"/><rect x="74" y="40" width="12" height="26" rx="3" fill="#1b2a33"/><text x="80" y="57" text-anchor="middle" font-size="7" font-family="JetBrains Mono,monospace" fill="#7ef0c4">98.6</text><rect x="70" y="80" width="20" height="38" rx="10" fill="${c}"/><rect x="77" y="118" width="6" height="22" rx="3" fill="#9aa"/></g>`;break;
+  }
+  return `<svg viewBox="0 0 160 160" role="img" aria-label="${p.n}">${s}</svg>`;
+}
+
+/* category nav + tiles */
+const icons={Medicines:'<path d="M7 17 17 7a3.5 3.5 0 0 0-5-5L2 12a3.5 3.5 0 0 0 5 5Z"/><path d="m7 7 5 5"/>',Diabetes:'<path d="M12 2s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/>','Heart & BP':'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/>',Vitamins:'<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>','Baby care':'<circle cx="12" cy="9" r="5"/><path d="M5 21a7 7 0 0 1 14 0"/>','Skin care':'<path d="M9 3h6v4H9zM8 7h8v14H8z"/>',Devices:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 11h2l1-2 2 4 1-2h2"/>','Personal care':'<path d="M12 3v18M3 12h18"/>'};
+let activeCat='All';
+$('#catNav').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" class="${c==='All'?'on':''}">${c==='All'?'All products':c}</button>`).join('')+'<button type="button" data-go="stores">Our shop</button><button type="button" data-go="rx">Upload prescription</button>';
+$('#tiles').innerHTML=CATS.slice(1).map(c=>`<button type="button" class="tile" data-c="${c}"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[c]}</svg></span>${c}</button>`).join('');
+$('#chips').innerHTML=CATS.map(c=>`<button type="button" class="chip ${c==='All'?'on':''}" data-c="${c}">${c}</button>`).join('');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-c]');if(b){setCat(b.dataset.c,b.closest('.tiles,.cats')!=null);return}
+  const g=e.target.closest('[data-go]');if(g){g.dataset.go==='stores'?$('#stores').scrollIntoView({behavior:'smooth'}):toast('Prescription upload opens here in the real app.')}
+});
+function setCat(c,scroll){activeCat=c;q='';$('#q').value='';
+  document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x.dataset.c===c&&!x.classList.contains('tile')));
+  renderShop();if(scroll)$('#shop').scrollIntoView({behavior:'smooth'})}
+let q='';
+$('#searchForm').addEventListener('submit',e=>{e.preventDefault();q=$('#q').value.trim().toLowerCase();activeCat='All';renderShop();$('#shop').scrollIntoView({behavior:'smooth'})});
+
+/* stock (simulated) */
+const stock={};P.forEach(p=>stock[p.id]={left:8+Math.floor(Math.random()*30),max:60});
+DEAL_IDS.forEach(id=>stock[id]={left:6+Math.floor(Math.random()*18),max:50});
+
+function card(p,deal){
+  const s=stock[p.id],pct=Math.round(s.left/s.max*100),inCart=cart[p.id];
+  return `<article class="card" data-id="${p.id}">
+    <div class="art">${art(p)}</div>
+    <div class="badges">${off(p)?`<span class="badge off">-${off(p)}%</span>`:''}${p.rx?'<span class="badge rx">Rx</span>':''}</div>
+    <h3>${p.n}</h3><div class="meta">${p.d}</div>
+    <div class="price"><span class="now">${rs(p.p)}</span>${p.o?`<s>${rs(p.o)}</s>`:''}</div>
+    ${deal?`<div class="stock ${s.left<=8?'low':''}" data-stock="${p.id}"><span>${s.left<=8?'Only '+s.left+' left':s.left+' left at this price'}</span><div class="bar"><i style="width:${pct}%"></i></div></div>`:`<div class="stock">${s.left<=10?'<span style="color:var(--warn)">Low stock</span>':'In stock'} · in our shop</div>`}
+    <button type="button" class="add ${inCart?'in':''}" data-add="${p.id}">${inCart?'In cart ('+inCart+')':'Add to cart'}</button>
+  </article>`;
+}
+function renderDeals(){$('#dealGrid').innerHTML=DEAL_IDS.map(id=>card(P.find(p=>p.id===id),true)).join('')}
+function renderShop(){
+  let list=P.filter(p=>!DEAL_IDS.includes(p.id)||activeCat!=='All'||q);
+  if(activeCat!=='All')list=P.filter(p=>p.cat===activeCat);
+  if(q)list=P.filter(p=>(p.n+' '+p.d+' '+p.cat).toLowerCase().includes(q));
+  $('#shopNote').textContent=q?`${list.length} result${list.length===1?'':'s'} for “${q}”`:activeCat==='All'?'Most-ordered products at Hadi Medical Hall.':`${list.length} products in ${activeCat}`;
+  $('#shopGrid').innerHTML=list.length?list.map(p=>card(p,false)).join(''):'<p class="empty">No products match. Try a salt name such as paracetamol or metformin.</p>';
+}
+$('#collage').innerHTML=[1,9,13,15].map(id=>art(P.find(p=>p.id===id))).join('');
+
+/* cart */
+const cart={};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(!a)return;const id=+a.dataset.add,p=P.find(x=>x.id===id);
+  cart[id]=(cart[id]||0)+1;refreshCards(id);updateCart();toast(`${p.n} added${p.rx?' · prescription needed at checkout':''}`)});
+function refreshCards(id){document.querySelectorAll(`[data-add="${id}"]`).forEach(b=>{b.classList.add('in');b.textContent=`In cart (${cart[id]})`})}
+function updateCart(){
+  const ids=Object.keys(cart).filter(k=>cart[k]>0),n=ids.reduce((a,k)=>a+cart[k],0);
+  $('#cartCount').textContent=n;
+  if(!ids.length){$('#lines').innerHTML='<p class="empty">Your cart is empty.</p>';$('#totals').innerHTML='';return}
+  $('#lines').innerHTML=ids.map(k=>{const p=P.find(x=>x.id==k);return `<div class="line">${art(p)}<div><div style="font-weight:600">${p.n}</div><div class="num" style="color:var(--muted);font-size:12.5px">${rs(p.p)}</div></div><div class="qty"><button type="button" data-q="${k}" data-d="-1" aria-label="Remove one">−</button><span class="num">${cart[k]}</span><button type="button" data-q="${k}" data-d="1" aria-label="Add one">+</button></div></div>`}).join('');
+  const sub=ids.reduce((a,k)=>a+P.find(x=>x.id==k).p*cart[k],0),save=ids.reduce((a,k)=>{const p=P.find(x=>x.id==k);return a+(p.o?p.o-p.p:0)*cart[k]},0),del=sub>=1500?0:100;
+  $('#totals').innerHTML=`<div><span>Subtotal</span><span class="num">${rs(sub)}</span></div><div style="color:var(--ok)"><span>You save</span><span class="num">${rs(save)}</span></div><div><span>Delivery</span><span class="num">${del?rs(del):'Free'}</span></div><div class="grand"><span>Total</span><span class="num">${rs(sub+del)}</span></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;cart[k]=Math.max(0,cart[k]+ +b.dataset.d);
+  document.querySelectorAll(`[data-add="${k}"]`).forEach(x=>{x.classList.toggle('in',cart[k]>0);x.textContent=cart[k]?`In cart (${cart[k]})`:'Add to cart'});updateCart()});
+const openCart=o=>{$('#drawer').hidden=!o;$('#scrim').hidden=!o};
+$('#cartBtn').onclick=()=>openCart(true);$('#closeCart').onclick=$('#scrim').onclick=()=>openCart(false);
+$('#checkout').onclick=()=>{if(!Object.values(cart).some(v=>v)){toast('Add a product first.');return}toast('Mockup only: no order was placed.')};
+$('#rxBtn').onclick=()=>toast('Prescription upload opens here in the real app.');
+$('#refillBtn').onclick=()=>toast('Refill sign-up opens here in the real app.');
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+
+/* Pakistan time */
+function pkt(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());const g=t=>+f.find(x=>x.type===t).value;return{h:g('hour')%24,m:g('minute'),s:g('second')}}
+
+/* live feed (simulated) */
+const AREAS=['Main Bazaar','Railway Road','Hospital Road','Masjid Chowk','Bus Stand','Ghalla Mandi','School Road','Canal Road','Madina Colony','Post Office Chowk'];
+const t0=pkt();let orders=Math.max(6,Math.round((t0.h*60+t0.m)*0.09)),eta=34,riders=4;
+function event(){
+  const p=P[Math.floor(Math.random()*P.length)],r=Math.random();
+  const where=AREAS[Math.floor(Math.random()*AREAS.length)];
+  const qty=1+Math.floor(Math.random()*3);
+  if(r<.45){orders++;return{tag:'placed',lbl:'New',txt:`<b>${p.n}</b> ×${qty} · ${where}`}}
+  if(r<.75)return{tag:'out',lbl:'Rider',txt:`On the way to ${where}`};
+  return{tag:'done',lbl:'Done',txt:`Delivered in ${18+Math.floor(Math.random()*27)} min · ${where}`};
+}
+const feedItems=[];
+function pushEvent(e,ago){e.at=Date.now()-(ago||0)*1000;feedItems.unshift(e);if(feedItems.length>7)feedItems.pop();drawFeed();
+  if(e.tag==='placed'){const id=DEAL_IDS[Math.floor(Math.random()*DEAL_IDS.length)];if(stock[id].left>2)stock[id].left--;updateStock(id)}}
+function agoTxt(t){const s=Math.round((Date.now()-t)/1000);return s<5?'now':s<60?s+'s':Math.floor(s/60)+'m'}
+function drawFeed(){$('#feed').innerHTML=feedItems.map((e,i)=>`<li style="${i?'animation:none':''}"><span class="tag ${e.tag}">${e.lbl}</span><span class="what">${e.txt}</span><span class="ago">${agoTxt(e.at)}</span></li>`).join('')}
+function updateStock(id){const el=document.querySelector(`[data-stock="${id}"]`);if(!el)return;const s=stock[id];el.classList.toggle('low',s.left<=8);
+  el.firstElementChild.textContent=s.left<=8?'Only '+s.left+' left':s.left+' left at this price';el.querySelector('i').style.width=Math.round(s.left/s.max*100)+'%'}
+function kpis(){$('#kOrders').textContent=orders.toLocaleString('en-PK');$('#kEta').textContent=eta+'m';$('#kRiders').textContent=riders}
+for(let i=6;i>=0;i--)pushEvent(event(),i*23+5);
+kpis();
+(function loop(){setTimeout(()=>{pushEvent(event());eta=Math.min(44,Math.max(24,eta+Math.round((Math.random()-.5)*4)));if(Math.random()<.2)riders=Math.min(6,Math.max(2,riders+(Math.random()<.5?-1:1)));kpis();loop()},3500+Math.random()*4000)})();
+
+/* stores */
+/* one shop: Mon–Sat 8am–11pm, Sun 10am–10pm (placeholder hours) */
+const HOURS=[['Sunday',10,22],['Monday',8,23],['Tuesday',8,23],['Wednesday',8,23],['Thursday',8,23],['Friday',8,23],['Saturday',8,23]];
+const waits=[2];
+function drawStores(){const {h,m}=pkt(),now=h+m/60,day=+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',weekday:'short'}).formatToParts(new Date()).map(x=>x.value).map(v=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(v)).find(i=>i>=0);
+  const [,o,c]=HOURS[day],open=now>=o&&now<c;
+  $('#storeList').innerHTML=`<article class="store">
+    <div class="top"><h3>Hadi Medical Hall, Jhugiwala</h3><span class="pill ${open?'open':'closed'}">${open?'● Open now':'Closed · opens '+fmt(HOURS[(now>=c?day+1:day)%7][1])}</span></div>
+    <div class="addr">Main Bazaar, Jhugiwala · WhatsApp <span class="num">0324-9919301</span></div>
+    <div class="row"><span>Owner: <b style="font-family:var(--body)">Syed Zafar Abbas</b></span></div>
+    <div class="row">${open?`<span>Waiting at counter <b>${waits[0]}</b></span>`:''}<span>Pharmacist on duty: <b style="font-family:var(--body)">${open?'Qualified pharmacist':'—'}</b></span></div>
+    <div class="hours">${HOURS.map((d,i)=>`<span class="${i===day?'today':''}">${d[0]}</span><span class="num ${i===day?'today':''}">${fmt(d[1])} – ${fmt(d[2])}</span>`).join('')}</div>
+  </article>
+  <article class="store"><h3 style="font-size:17px!important">At the shop</h3>
+    <div class="svc">
+      <div>Home delivery<small>Anywhere in Jhugiwala, about 45 min</small></div>
+      <div>BP &amp; sugar check<small>Free with any purchase</small></div>
+      <div>Insulin in cold storage<small>Kept at 2–8 °C</small></div>
+      <div>Monthly refills<small>Reminder by SMS</small></div>
+      <div>WhatsApp orders<small>Send a photo of your prescription</small></div>
+      <div>Cash on delivery<small>Or JazzCash / Easypaisa</small></div>
+    </div>
+  </article>`}
+function fmt(h){const a=h>=12&&h<24?'pm':'am',x=h%12||12;return x+' '+a}
+
+/* clock + countdown */
+function tick(){const {h,m,s}=pkt();$('#pkt').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  const left=86400-(h*3600+m*60+s);$('#tH').textContent=String(Math.floor(left/3600)).padStart(2,'0');$('#tM').textContent=String(Math.floor(left%3600/60)).padStart(2,'0');$('#tS').textContent=String(left%60).padStart(2,'0');
+  document.querySelectorAll('#feed .ago').forEach((el,i)=>{if(feedItems[i])el.textContent=agoTxt(feedItems[i].at)})}
+setInterval(tick,1000);tick();
+setInterval(()=>{waits.forEach((w,i)=>waits[i]=Math.max(0,Math.min(9,w+Math.round((Math.random()-.5)*2))));drawStores()},7000);
+
+renderDeals();renderShop();drawStores();updateCart();
+</script>
+
+</body>
+</html>
