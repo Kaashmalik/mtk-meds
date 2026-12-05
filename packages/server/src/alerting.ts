@@ -129,3 +129,66 @@ export async function restoreFingerprint(db: Database): Promise<FingerprintRow[]
   return (await db.query<{ table_name: string; row_count: string; content_md5: string }>("select * from ops.restore_fingerprint()"))
     .rows.map((r) => ({ tableName: r.table_name, rowCount: Number(r.row_count), contentMd5: r.content_md5 }));
 }
+
+// ---------------------------------------------------------------- platform health panels (admin console)
+
+/** INP target from the roadmap: p75 at or under 200 ms. */
+export const INP_TARGET_MS = 200;
+
+export interface OpsPanels {
+  jobs: { job: string; lastOkAt: string | null; lastFailedAt: string | null; lastDetail: string | null; overdue: boolean; runbook: string }[];
+  webhooks: {
+    byProvider: { provider: string; events7d: number; lastAt: string | null }[];
+    failures24h: number;
+    recentFailures: { at: string; detail: string | null }[];
+  };
+  errors24h: { source: string; count: number }[];
+  inp: { tillsReporting: number; p75Ms: number | null; overTarget: { tenantName: string; till: string; inpP75Ms: number }[] };
+  openAlerts: { key: string; level: string; message: string; firstSeenAt: string }[];
+}
+
+/**
+ * Operations data for platform health: jobs (backups, restore drills, subscriptions), payment
+ * webhooks, error sources, till responsiveness and open alerts. Reads the `ops` schema, which
+ * only the platform itself can reach: callers must have checked the admin's role first.
+ * Error details never contain medicine or patient data (they are written by our own code).
+ */
+export async function loadOpsPanels(db: Database, now: Date = new Date()): Promise<OpsPanels> {
+  const snap = await loadOpsSnapshot(db, now, null);
+  const jobs = OPS_JOBS.map((spec) => {
+    const j = snap.jobs.find((x) => x.job === spec.job);
+    const lastOk = j?.lastOkAt ? Date.parse(j.lastOkAt) : null;
+    return {
+      job: spec.job, lastOkAt: j?.lastOkAt ?? null, lastFailedAt: j?.lastFailedAt ?? null, lastDetail: j?.lastDetail ?? null, runbook: spec.runbook,
+      overdue: lastOk === null || now.getTime() - lastOk > spec.expectEveryMinutes * 60_000,
+    };
+  });
+  const byProvider = (await db.query<{ provider: string; n: string; last_at: string | null }>(
+    `select provider, count(*) filter (where received_at > now() - interval '7 days') as n, max(received_at)::text as last_at
+       from public.payment_events group by provider order by provider`)).rows
+    .map((r) => ({ provider: r.provider, events7d: Number(r.n), lastAt: r.last_at }));
+  const wf = (await db.query<{ at: string; detail: string | null; n: string }>(
+    `select at::text, detail, count(*) over () as n from ops.error_events
+      where source like 'webhook%' and at > now() - interval '24 hours' order by at desc limit 5`)).rows;
+  const errors24h = (await db.query<{ source: string; n: string }>(
+    `select source, count(*) as n from ops.error_events where at > now() - interval '24 hours'
+      group by source order by count(*) desc limit 8`)).rows.map((r) => ({ source: r.source, count: Number(r.n) }));
+  const inpRows = (await db.query<{ tenant_name: string; till: string; inp: number }>(
+    `select t.name as tenant_name, d.name as till, d.inp_p75_ms as inp from public.devices d join public.tenants t on t.id = d.tenant_id
+      where d.revoked_at is null and d.inp_p75_ms is not null and d.last_seen_at > now() - interval '24 hours'
+      order by d.inp_p75_ms desc`)).rows;
+  const sorted = inpRows.map((r) => r.inp).sort((a, b) => a - b);
+  const p75 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.75) - 1)]! : null;
+  const openAlerts = (await db.query<{ key: string; level: string; message: string; first_seen_at: string }>(
+    `select key, level, message, first_seen_at::text from ops.alert_log where resolved_at is null
+      order by (level = 'critical') desc, first_seen_at limit 20`)).rows
+    .map((r) => ({ key: r.key, level: r.level, message: r.message, firstSeenAt: r.first_seen_at }));
+  return {
+    jobs,
+    webhooks: { byProvider, failures24h: Number(wf[0]?.n ?? 0), recentFailures: wf.map((r) => ({ at: r.at, detail: r.detail })) },
+    errors24h,
+    inp: { tillsReporting: inpRows.length, p75Ms: p75,
+      overTarget: inpRows.filter((r) => r.inp > INP_TARGET_MS).slice(0, 10).map((r) => ({ tenantName: r.tenant_name, till: r.till, inpP75Ms: r.inp })) },
+    openAlerts,
+  };
+}

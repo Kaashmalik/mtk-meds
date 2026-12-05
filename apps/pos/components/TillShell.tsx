@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { getMeta } from "@mtk/sync";
-import { APP_VERSION, bootstrap, saleInProgress, tillDb, type Role, type SupportAccess } from "@/lib/till";
+import { APP_VERSION, bootstrap, saleInProgress, startInpTracking, tillDb, type Role, type SupportAccess } from "@/lib/till";
 import { SyncBar } from "./SyncBar";
 
 const LINKS: { href: string; label: string; roles?: Role[] }[] = [
@@ -43,6 +43,7 @@ export function TillShell({ children }: { children: (onChange: () => void) => Re
   const path = usePathname();
 
   useEffect(() => {
+    startInpTracking();
     void bootstrap().then(async (s) => {
       setRole((await getMeta<Role>(tillDb(), "role")) ?? "cashier");
       setDemo((await getMeta<boolean>(tillDb(), "demo")) ?? false);

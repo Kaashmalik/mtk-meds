@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { handlePaymentWebhook } from "@mtk/server";
+import { handlePaymentWebhook, recordError } from "@mtk/server";
+import { log } from "@/lib/log";
 import { getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +20,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
   if (!secret || secret.length < 16) return NextResponse.json({ error: "unknown provider" }, { status: 404 });
   const body = await request.text();
   if (body.length > MAX_BODY) return NextResponse.json({ error: "too large" }, { status: 413 });
-  const outcome = await handlePaymentWebhook(await getDb(), provider, secret, {
-    timestamp: request.headers.get("x-mtk-timestamp") ?? "", signature: request.headers.get("x-mtk-signature") ?? "",
-  }, body);
-  if (outcome === "bad_signature") return NextResponse.json({ error: "bad signature" }, { status: 401 });
+  const db = await getDb();
+  let outcome: Awaited<ReturnType<typeof handlePaymentWebhook>>;
+  try {
+    outcome = await handlePaymentWebhook(db, provider, secret, {
+      timestamp: request.headers.get("x-mtk-timestamp") ?? "", signature: request.headers.get("x-mtk-signature") ?? "",
+    }, body);
+  } catch (err) {
+    // Shown in platform health and counted by the error-spike alert. No payload or secret in the detail.
+    log.error("payment webhook failed", err);
+    await recordError(db, "webhook_payment", `${provider}: processing failed`).catch(() => undefined);
+    return NextResponse.json({ error: "could not process the event" }, { status: 500 });
+  }
+  if (outcome === "bad_signature") {
+    await recordError(db, "webhook_payment", `${provider}: bad signature or stale timestamp`).catch(() => undefined);
+    return NextResponse.json({ error: "bad signature" }, { status: 401 });
+  }
   // Duplicates and ignored events still answer 200 so the provider stops retrying.
   return NextResponse.json({ outcome });
 }

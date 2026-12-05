@@ -18,6 +18,7 @@ export async function POST(request: Request) {
       oldestPendingAt: typeof b.oldestPendingAt === "string" ? b.oldestPendingAt : null,
       rejectedCount: int(b.rejectedCount),
       storageFreeMb: Number.isSafeInteger(b.storageFreeMb) ? (b.storageFreeMb as number) : null,
+      inpP75Ms: Number.isSafeInteger(b.inpP75Ms) && (b.inpP75Ms as number) >= 0 && (b.inpP75Ms as number) <= 60_000 ? (b.inpP75Ms as number) : null,
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

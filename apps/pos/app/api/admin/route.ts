@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { TenantLifecycle } from "@mtk/domain";
 import {
   AuthError, approveRequest, asUser, createTenant, findOrInviteUser, normaliseEmail, billingSummary, buildTenantExport, changePlan, executeRequest, issueCreditNote, issueInvoice, listBillingDocuments,
-  payInvoice, pendingAliases, reviewAlias, listLasa, saveLasa, voidInvoice, killFeature, platformHealth, rejectRequest, requestApproval,
+  payInvoice, pendingAliases, reviewAlias, listLasa, saveLasa, loadOpsPanels, voidInvoice, killFeature, platformHealth, rejectRequest, requestApproval,
   requestSupportAccess, setTenantLifecycle, verifyLicence, type ApprovalAction,
 } from "@mtk/server";
 import { requireAdmin } from "@/lib/admin";
@@ -44,12 +44,14 @@ export async function GET() {
     };
   });
   const health = HEALTH_ROLES.includes(admin.role) ? await platformHealth(db, admin.userId) : [];
+  // ops schema: platform-only data, so the role check above is the gate (see loadOpsPanels).
+  const ops = HEALTH_ROLES.includes(admin.role) ? await loadOpsPanels(db) : null;
   const billing = BILLING_ROLES.includes(admin.role)
     ? { summary: await billingSummary(db, admin.userId), documents: await listBillingDocuments(db, admin.userId) } : null;
   const steward = ["catalogue_steward", "super_admin"].includes(admin.role);
   const aliases = steward ? await pendingAliases(db, admin.userId) : [];
   const lasa = steward ? await listLasa(db, admin.userId) : [];
-  return NextResponse.json({ me: { userId: admin.userId, role: admin.role, demo: admin.demo }, health, billing, aliases, lasa, ...data },
+  return NextResponse.json({ me: { userId: admin.userId, role: admin.role, demo: admin.demo }, health, ops, billing, aliases, lasa, ...data },
     { headers: { "cache-control": "no-store" } });
 }
 

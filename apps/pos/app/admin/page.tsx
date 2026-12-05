@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LIFECYCLE_TRANSITIONS, formatPKR, type AdminRole, type TenantLifecycle } from "@mtk/domain";
-import type { BillingDocument, BillingSummary } from "@mtk/server";
+import type { BillingDocument, BillingSummary, OpsPanels } from "@mtk/server";
 
 interface Tenant {
   id: string; name: string; lifecycle: TenantLifecycle; lifecycleReason: string | null; licenceNumber: string | null;
@@ -20,6 +20,7 @@ interface AdminData {
   billing: { summary: BillingSummary; documents: BillingDocument[] } | null;
   aliases: { id: number; alias: string; brand: string; strength: string; created_at: string }[];
   lasa: { name: string; display: string; group: string }[];
+  ops: OpsPanels | null;
   exports: { id: string; status: string; createdAt: string; tenantName: string }[];
   templates: { template: string; lang: "en" | "ur"; subject: string; body: string; version: number }[];
   plans: { id: string; version: number; name: string; pricePaisa: number; cycle: string; limits: Record<string, number> }[];
@@ -196,6 +197,64 @@ function LasaEditor({ rows, onSave, onRemove }: {
   );
 }
 
+const JOB_LABELS: Record<string, string> = { backup: "Database backup", subscription_expiry: "Subscription job", restore_drill: "Restore drill" };
+
+/** Operations: scheduled jobs (backups, restore drills), payment webhooks, error sources, till responsiveness, open alerts. */
+function OpsPanel({ ops }: { ops: OpsPanels }) {
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-PK") : "never");
+  return (
+    <section className="panel pad stack">
+      <h2>Operations</h2>
+      {ops.openAlerts.length > 0 && (
+        <ul className="list" aria-label="Open alerts">
+          {ops.openAlerts.map((a) => (
+            <li key={a.key}><span><span className={`pill ${a.level === "critical" ? "block" : "warn"}`}>{a.level}</span> {a.message}</span>
+              <span className="muted small">since {when(a.firstSeenAt)}</span></li>
+          ))}
+        </ul>
+      )}
+      <div className="tiles">
+        {ops.jobs.map((j) => (
+          <div className="tile" key={j.job}>
+            <span className="muted">{JOB_LABELS[j.job] ?? j.job}</span>
+            <strong>{j.overdue ? <span className="pill block">Overdue</span> : <span className="pill ok">On time</span>}</strong>
+            <span className="small">Last good run: {when(j.lastOkAt)}</span>
+            {j.lastFailedAt && (!j.lastOkAt || j.lastFailedAt > j.lastOkAt) && <span className="small warn-text"> Last run failed {when(j.lastFailedAt)}{j.lastDetail ? `: ${j.lastDetail}` : ""}</span>}
+            {j.overdue && <span className="small muted"> Runbook: {j.runbook}</span>}
+          </div>
+        ))}
+        <div className="tile">
+          <span className="muted">Till responsiveness (INP p75)</span>
+          <strong>{ops.inp.p75Ms === null ? "—" : `${ops.inp.p75Ms} ms`}{" "}
+            {ops.inp.p75Ms !== null && (ops.inp.p75Ms <= 200 ? <span className="pill ok">≤ 200 ms</span> : <span className="pill warn">over 200 ms</span>)}</strong>
+          <span className="small">{ops.inp.tillsReporting} till{ops.inp.tillsReporting === 1 ? "" : "s"} reporting in the last 24 h</span>
+        </div>
+        <div className="tile">
+          <span className="muted">Payment webhooks</span>
+          <strong>{ops.webhooks.failures24h > 0 ? <span className="pill block">{ops.webhooks.failures24h} failed (24 h)</span> : <span className="pill ok">No failures (24 h)</span>}</strong>
+          <span className="small">{ops.webhooks.byProvider.length === 0 ? "No provider connected yet"
+            : ops.webhooks.byProvider.map((p) => `${p.provider}: ${p.events7d} in 7 days, last ${when(p.lastAt)}`).join(" · ")}</span>
+        </div>
+      </div>
+      {ops.inp.overTarget.length > 0 && (
+        <details><summary>Slow tills ({ops.inp.overTarget.length})</summary>
+          <ul className="list">{ops.inp.overTarget.map((t) => <li key={`${t.tenantName}|${t.till}`}><span>{t.tenantName} · {t.till}</span><span className="pill warn">{t.inpP75Ms} ms</span></li>)}</ul>
+        </details>
+      )}
+      {ops.webhooks.recentFailures.length > 0 && (
+        <details><summary>Recent webhook failures</summary>
+          <ul className="list">{ops.webhooks.recentFailures.map((f, i) => <li key={i}><span>{f.detail ?? "—"}</span><span className="muted small">{when(f.at)}</span></li>)}</ul>
+        </details>
+      )}
+      {ops.errors24h.length > 0 && (
+        <details><summary>Errors in the last 24 h by source</summary>
+          <ul className="list">{ops.errors24h.map((e) => <li key={e.source}><span>{e.source}</span><strong>{e.count}</strong></li>)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
 const DEMO_ADMINS = ["super_admin", "super_admin_2", "billing", "support", "verification", "safety_officer", "auditor"];
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-PK") : "—");
 const short = (id: string | null) => (id ? id.slice(0, 8) : "—");
@@ -301,6 +360,8 @@ export default function AdminPage() {
             </table>
           </section>
         )}
+
+        {data?.ops && <OpsPanel ops={data.ops} />}
 
         {data?.billing && (
           <section className="panel pad">

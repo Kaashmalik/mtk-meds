@@ -10,11 +10,13 @@ export interface HeartbeatInput {
   oldestPendingAt: string | null;
   rejectedCount: number;
   storageFreeMb: number | null;
+  /** p75 interaction latency (INP-style) measured on the till since it opened; null when too few interactions. */
+  inpP75Ms?: number | null;
 }
 
 export async function recordHeartbeat(db: Database, userId: string, h: HeartbeatInput): Promise<void> {
-  await asUser(db, userId, (tx) => tx.query("select public.device_heartbeat($1, $2, $3, $4, $5, $6)",
-    [h.deviceId, h.appVersion, h.pendingCount, h.oldestPendingAt, h.rejectedCount, h.storageFreeMb]));
+  await asUser(db, userId, (tx) => tx.query("select public.device_heartbeat($1, $2, $3, $4, $5, $6, $7)",
+    [h.deviceId, h.appVersion, h.pendingCount, h.oldestPendingAt, h.rejectedCount, h.storageFreeMb, h.inpP75Ms ?? null]));
 }
 
 export async function listDevices(db: Database, userId: string, tenantId: string): Promise<DeviceHealth[]> {

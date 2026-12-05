@@ -154,6 +154,40 @@ export async function currentRole(): Promise<Role> {
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "dev";
 
 /** Best-effort check-in so the owner can see every till's health (Phase 3). */
+/**
+ * Interaction latency on this till (the measurement behind INP): the longest event duration
+ * per interaction, last 200 interactions. Reported as p75 with the heartbeat; the target is
+ * p75 at or under 200 ms. Nothing about what was typed or clicked is kept, only durations.
+ */
+const inp = { started: false, byInteraction: new Map<number, number>(), recent: [] as number[] };
+export function startInpTracking(): void {
+  if (inp.started || typeof PerformanceObserver === "undefined" || !PerformanceObserver.supportedEntryTypes?.includes("event")) return;
+  inp.started = true;
+  const flush = (id: number) => {
+    const d = inp.byInteraction.get(id);
+    if (d === undefined) return;
+    inp.byInteraction.delete(id);
+    inp.recent.push(d);
+    if (inp.recent.length > 200) inp.recent.shift();
+  };
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries() as (PerformanceEntry & { interactionId?: number })[]) {
+      const id = e.interactionId ?? 0;
+      if (!id) continue;
+      inp.byInteraction.set(id, Math.max(inp.byInteraction.get(id) ?? 0, Math.round(e.duration)));
+      // An interaction's entries arrive together; keep at most a few open so memory stays flat.
+      if (inp.byInteraction.size > 5) flush(inp.byInteraction.keys().next().value as number);
+    }
+  }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
+}
+export function inpP75(): number | null {
+  for (const id of [...inp.byInteraction.keys()]) { const d = inp.byInteraction.get(id)!; inp.byInteraction.delete(id); inp.recent.push(d); }
+  if (inp.recent.length > 200) inp.recent.splice(0, inp.recent.length - 200);
+  if (inp.recent.length < 10) return null;
+  const sorted = [...inp.recent].sort((x, y) => x - y);
+  return sorted[Math.ceil(sorted.length * 0.75) - 1]!;
+}
+
 export async function sendHeartbeat(): Promise<void> {
   const status = await queueStatus(tillDb());
   const est = await navigator.storage?.estimate?.().catch(() => undefined);
@@ -161,7 +195,7 @@ export async function sendHeartbeat(): Promise<void> {
   await fetch("/api/heartbeat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ appVersion: APP_VERSION, pendingCount: status.pendingCount, oldestPendingAt: status.oldestPendingAt, rejectedCount: status.rejectedCount, storageFreeMb }),
+    body: JSON.stringify({ appVersion: APP_VERSION, pendingCount: status.pendingCount, oldestPendingAt: status.oldestPendingAt, rejectedCount: status.rejectedCount, storageFreeMb, inpP75Ms: inpP75() }),
   }).catch(() => undefined);
 }
 
