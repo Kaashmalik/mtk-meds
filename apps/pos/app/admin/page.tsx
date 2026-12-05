@@ -19,6 +19,7 @@ interface AdminData {
   audit: { id: number; actor: string | null; action: string; tenantId: string | null; reason: string; createdAt: string }[];
   billing: { summary: BillingSummary; documents: BillingDocument[] } | null;
   aliases: { id: number; alias: string; brand: string; strength: string; created_at: string }[];
+  lasa: { name: string; display: string; group: string }[];
   exports: { id: string; status: string; createdAt: string; tenantName: string }[];
   templates: { template: string; lang: "en" | "ur"; subject: string; body: string; version: number }[];
   plans: { id: string; version: number; name: string; pricePaisa: number; cycle: string; limits: Record<string, number> }[];
@@ -125,6 +126,73 @@ function TemplateEditor({ t, onSave }: { t: AdminData["templates"][number]; onSa
         onClick={() => void onSave({ action: "saveTemplate", template: t.template, lang: t.lang, subject, body })}>Save</button>
         <span className="muted">Placeholders: {"{{pharmacy}} {{periodEnd}} {{sellUntil}} {{amount}} {{receipt}}"}</span></span>
     </li>
+  );
+}
+
+/**
+ * Look-alike (LASA) list: names shown in Tall Man letters on every till, with a "check name and strength"
+ * badge when two from one group appear together. Adding or fixing spelling is direct (audited);
+ * removing a name weakens the check, so it is a two-person request.
+ */
+function LasaEditor({ rows, onSave, onRemove }: {
+  rows: AdminData["lasa"];
+  onSave: (body: Record<string, unknown>, done: string) => Promise<void>;
+  onRemove: (name: string) => Promise<void>;
+}) {
+  const [f, setF] = useState({ name: "", display: "", group: "", reason: "" });
+  const [filter, setFilter] = useState("");
+  const name = f.name.trim().toLowerCase();
+  const spellingOk = !f.display || f.display.trim().toLowerCase() === name;
+  const existing = rows.find((r) => r.name === name);
+  const groupClash = !!existing && !!f.group.trim() && existing.group !== f.group.trim().toLowerCase();
+  const groups = new Map<string, AdminData["lasa"]>();
+  for (const r of rows) {
+    if (filter && !`${r.name} ${r.group}`.includes(filter.trim().toLowerCase())) continue;
+    groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
+  }
+  const ok = name.length > 0 && f.display.trim().length > 0 && spellingOk && f.group.trim().length > 0 && f.reason.trim().length >= 3 && !groupClash;
+  return (
+    <section className="panel pad">
+      <h2>Look-alike names</h2>
+      <p className="muted">Shown in Tall Man letters on every till; two names from one group shown together get a &ldquo;check name and strength&rdquo; badge.
+        Tills receive changes on their next sync. Removing a name needs a second admin.</p>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ok) void onSave({ action: "saveLasa", ...f }, existing ? "Tall Man form updated" : "Name added").then(() => setF({ name: "", display: "", group: f.group, reason: f.reason })); }}>
+        <div className="form-row">
+          <div className="field"><label htmlFor="lasa-name">Name</label>
+            <input id="lasa-name" maxLength={80} value={f.name} placeholder="hydroxyzine" autoComplete="off"
+              onChange={(e) => { const v = e.target.value; const hit = rows.find((r) => r.name === v.trim().toLowerCase()); setF({ ...f, name: v, display: hit?.display ?? f.display, group: hit?.group ?? f.group }); }} /></div>
+          <div className="field"><label htmlFor="lasa-display">Tall Man form</label>
+            <input id="lasa-display" maxLength={80} value={f.display} placeholder="hydrOXYzine" autoComplete="off" aria-invalid={!spellingOk}
+              aria-describedby="lasa-help" onChange={(e) => setF({ ...f, display: e.target.value })} /></div>
+          <div className="field"><label htmlFor="lasa-group">Group</label>
+            <input id="lasa-group" maxLength={60} value={f.group} list="lasa-groups" placeholder="hydroxyzine-hydralazine" autoComplete="off"
+              aria-invalid={groupClash} onChange={(e) => setF({ ...f, group: e.target.value })} />
+            <datalist id="lasa-groups">{[...new Set(rows.map((r) => r.group))].map((g) => <option key={g} value={g} />)}</datalist></div>
+        </div>
+        <div className="field"><label htmlFor="lasa-reason">Reason (audit log)</label>
+          <input id="lasa-reason" maxLength={500} value={f.reason} placeholder="ISMP list 2026; reported near miss" onChange={(e) => setF({ ...f, reason: e.target.value })} /></div>
+        <p id="lasa-help" className="muted small">Tall Man form: the same letters, with the parts that differ in capitals.</p>
+        {!spellingOk && <p className="notice block" role="alert">The Tall Man form must spell &ldquo;{name}&rdquo;; only capital letters may differ.</p>}
+        {groupClash && <p className="notice warn" role="status">{name} is already in group &ldquo;{existing!.group}&rdquo;. Moving it can weaken the check: request its removal first, then add it again.</p>}
+        <span className="actions"><button type="submit" className="btn primary" disabled={!ok}>{existing ? "Update Tall Man form" : "Add name"}</button></span>
+      </form>
+      <div className="field"><label htmlFor="lasa-filter">Filter</label>
+        <input id="lasa-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Name or group" /></div>
+      {rows.length === 0 ? <p className="muted">The list is empty.</p> : (
+        <ul className="list">
+          {[...groups.entries()].map(([g, members]) => (
+            <li key={g}>
+              <span><span className="muted small">{g}</span>{" "}{members.length < 2 && <span className="pill warn">only one name: no pair to flag</span>}<br />
+                {members.map((m, i) => (
+                  <span key={m.name}>{i > 0 && " · "}<strong>{m.display}</strong>{" "}
+                    <button type="button" className="btn small ghost" aria-label={`Request removal of ${m.name}`} onClick={() => void onRemove(m.name)}>Remove…</button></span>
+                ))}</span>
+            </li>
+          ))}
+          {groups.size === 0 && <li className="muted">No names match.</li>}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -432,6 +500,11 @@ export default function AdminPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {data && is("catalogue_steward", "super_admin") && (
+          <LasaEditor rows={data.lasa} onSave={(b, done) => act(b, done)}
+            onRemove={(name) => startRequest("safety.lasa_remove", null, undefined, { name })} />
         )}
 
         {data && data.templates.length > 0 && (

@@ -176,5 +176,52 @@ do $$ begin
   raise exception 'ASSERTION FAILED: audit log deleted';
 exception when check_violation then null; end $$;
 
+-- ---------- 10. look-alike list: audited edits, two-person removal ----------
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
+do $$ begin
+  perform public.lasa_save('hydroxyzine', 'hydrOXYzine', 'hydr', 'pharmacy owner tries');
+  raise exception 'ASSERTION FAILED: pharmacy owner edited the look-alike list';
+exception when insufficient_privilege then null; end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f2');
+select public.lasa_save('hydroxyzine', 'hydrOXYzine', 'hydr', 'ISMP pair list v1');
+select public.lasa_save(' Hydralazine ', 'hydrALAZINE', 'HYDR', 'ISMP pair list v1');
+select pg_temp.assert((select count(*) from public.lasa_entries where grp = 'hydr') = 2, 'steward adds names, normalised');
+select public.lasa_save('hydroxyzine', 'HYDROXYzine', 'hydr', 'tall man fix');
+select pg_temp.assert((select display from public.lasa_entries where name = 'hydroxyzine') = 'HYDROXYzine', 'tall man form corrected');
+select pg_temp.assert((select count(*) from public.admin_audit_log where action like 'catalogue.lasa_%') = 3, 'every change audited');
+do $$ begin
+  perform public.lasa_save('hydroxyzine', 'hydroxyzine', 'other', 'move it');
+  raise exception 'ASSERTION FAILED: group moved without approval';
+exception when raise_exception then
+  if sqlerrm like 'ASSERTION%' then raise; end if;
+end $$;
+do $$ begin
+  perform public.lasa_save('hydroxyzine', 'hydrOXYzinE-x', 'hydr', 'misspelt');
+  raise exception 'ASSERTION FAILED: tall man form that spells another name accepted';
+exception when raise_exception then
+  if sqlerrm like 'ASSERTION%' then raise; end if;
+end $$;
+do $$ begin
+  delete from public.lasa_entries where name = 'hydroxyzine';
+  if found then raise exception 'ASSERTION FAILED: direct delete bypassed the two-person rule'; end if;
+exception when insufficient_privilege then null; end $$;
+insert into public.approval_requests (id, action, payload, reason) values
+  ('90000000-0000-0000-0000-000000000002', 'safety.lasa_remove', '{"name": "hydroxyzine"}', 'withdrawn from market');
+do $$ begin
+  perform public.execute_request('90000000-0000-0000-0000-000000000002');
+  raise exception 'ASSERTION FAILED: removal executed before approval';
+exception when raise_exception then
+  if sqlerrm like 'ASSERTION%' then raise; end if;
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f3');
+select public.approve_request('90000000-0000-0000-0000-000000000002');
+select public.execute_request('90000000-0000-0000-0000-000000000002');
+reset role;
+select pg_temp.assert(not exists (select 1 from public.lasa_entries where name = 'hydroxyzine'), 'approved removal executed');
+select pg_temp.assert(exists (select 1 from public.admin_audit_log where action = 'executed.safety.lasa_remove'
+  and after -> 'removed' ->> 'display' = 'HYDROXYzine'), 'removal audited with the removed entry');
+
 select 'ALL DATABASE TESTS PASSED' as result;
 rollback;

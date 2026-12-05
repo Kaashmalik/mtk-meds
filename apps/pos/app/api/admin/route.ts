@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { TenantLifecycle } from "@mtk/domain";
 import {
   AuthError, approveRequest, asUser, createTenant, findOrInviteUser, normaliseEmail, billingSummary, buildTenantExport, changePlan, executeRequest, issueCreditNote, issueInvoice, listBillingDocuments,
-  payInvoice, pendingAliases, reviewAlias, voidInvoice, killFeature, platformHealth, rejectRequest, requestApproval,
+  payInvoice, pendingAliases, reviewAlias, listLasa, saveLasa, voidInvoice, killFeature, platformHealth, rejectRequest, requestApproval,
   requestSupportAccess, setTenantLifecycle, verifyLicence, type ApprovalAction,
 } from "@mtk/server";
 import { requireAdmin } from "@/lib/admin";
@@ -46,8 +46,10 @@ export async function GET() {
   const health = HEALTH_ROLES.includes(admin.role) ? await platformHealth(db, admin.userId) : [];
   const billing = BILLING_ROLES.includes(admin.role)
     ? { summary: await billingSummary(db, admin.userId), documents: await listBillingDocuments(db, admin.userId) } : null;
-  const aliases = ["catalogue_steward", "super_admin"].includes(admin.role) ? await pendingAliases(db, admin.userId) : [];
-  return NextResponse.json({ me: { userId: admin.userId, role: admin.role, demo: admin.demo }, health, billing, aliases, ...data },
+  const steward = ["catalogue_steward", "super_admin"].includes(admin.role);
+  const aliases = steward ? await pendingAliases(db, admin.userId) : [];
+  const lasa = steward ? await listLasa(db, admin.userId) : [];
+  return NextResponse.json({ me: { userId: admin.userId, role: admin.role, demo: admin.demo }, health, billing, aliases, lasa, ...data },
     { headers: { "cache-control": "no-store" } });
 }
 
@@ -107,6 +109,8 @@ export async function POST(request: Request) {
           ? tx.query("delete from public.feature_flag_overrides where flag_key = $1 and scope = $2 and scope_id = $3", [str(b.key), str(b.scope), str(b.scopeId)])
           : tx.query(`insert into public.feature_flag_overrides (flag_key, scope, scope_id, enabled) values ($1, $2, $3, $4)
                       on conflict (flag_key, scope, scope_id) do update set enabled = excluded.enabled`, [str(b.key), str(b.scope), str(b.scopeId), b.enabled === true])); break;
+      case "saveLasa":
+        await saveLasa(db, admin.userId, str(b.name, 80), str(b.display, 80), str(b.group, 60), reason); break;
       case "reviewAlias": await reviewAlias(db, admin.userId, Number(b.id), b.approve === true); break;
       case "changePlan": await changePlan(db, admin.userId, str(b.tenantId), str(b.planId, 40), reason); break;
       case "issueInvoice": result = await issueInvoice(db, admin.userId, str(b.tenantId), Number(b.cycles) || 1); break;

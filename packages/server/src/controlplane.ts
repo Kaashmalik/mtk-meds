@@ -47,7 +47,7 @@ export async function platformHealth(db: Database, adminId: string): Promise<Ten
 
 export type ApprovalAction =
   | "tenant.delete" | "tenant.bulk_export" | "plan.price_change" | "subscription.custom_price" | "subscription.comp_period"
-  | "subscription.suspend" | "subscription.reactivate" | "config.global_change" | "support.break_glass" | "safety.recall_broadcast";
+  | "subscription.suspend" | "subscription.reactivate" | "config.global_change" | "support.break_glass" | "safety.recall_broadcast" | "safety.lasa_remove";
 
 export async function requestApproval(
   db: Database, adminId: string, action: ApprovalAction, tenantId: string | null, payload: Record<string, unknown>, reason: string,

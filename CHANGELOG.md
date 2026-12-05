@@ -5,6 +5,7 @@ Notable changes, newest first. Dates are absolute (README convention 2). Detaile
 ## Unreleased
 
 ### Added
+- Admin console **Look-alike names**: catalogue stewards add names and fix Tall Man forms (direct, audited, spelling checked in the database); removing a name, or moving it to another group, is a two-person request (`safety.lasa_remove`). Direct table writes are revoked. Migration `20261205000100_lasa_editor.sql`.
 - Counter **UI v2** (reference: `docs/design/reference/mtk-dashboard-reference.png`): navy sidebar shell (menu button on phones), and the **owner dashboard** (`/owner`, now labelled "Dashboard"): gradient stat cards, sales chart (7 days, 30 days, 12 months), top five medicines with sparklines, recent sales and goods received, stock ring (in stock, low, out), monthly bars, needs-attention list. Charts are plain SVG with keyboard focus and a screen-reader table, no chart library. New tokens: sidebar colours, card border, stat-card gradients (contrast tested on both stops).
 - `ownerDigest` returns the 30-day trend, the 30 days before it, 12 months, top medicines, recent activity and stock levels. Demo mode seeds a year of sample sales (`seedDemoHistory`; set `MTK_DEMO_HISTORY=0` to skip it).
 - `apps/web`: marketing site for MTK Meds with real counter screenshots, licensed photos (credits at `/credits`), pricing from the billing seed, security, privacy and terms pages (privacy and terms are drafts for legal review), and a demo-request form forwarded to `MTK_LEADS_WEBHOOK_URL`.
@@ -14,6 +15,7 @@ Notable changes, newest first. Dates are absolute (README convention 2). Detaile
 - CI: production builds of both Next apps and an initial-JS budget for the counter (`scripts/bundle-budget.mjs`, 200 KB gzip).
 
 ### Changed
+- Fixed: the UI v2 sidebar layout had also been applied to the marketplace and admin console, breaking their top bar; the sidebar now applies to the till only. Notice templates in the admin console are stacked again.
 - README status, document map and quick start; roadmap items that were already done are now ticked, with notes.
 
 ## 2026-12-05

@@ -69,6 +69,18 @@ export async function pendingAliases(db: Database, adminId: string) {
       where a.status = 'pending' order by a.created_at limit 100`)).rows);
 }
 
+// ---------------------------------------------------------------- look-alike (LASA) list
+
+export interface LasaRow { name: string; display: string; group: string }
+/** The curated look-alike list, grouped (everyone signed in may read it; tills cache it offline). */
+export async function listLasa(db: Database, userId: string): Promise<LasaRow[]> {
+  return guarded(db, userId, async (tx) => (await tx.query<LasaRow>(
+    `select name, display, grp as "group" from public.lasa_entries order by grp, name`)).rows);
+}
+/** Add a name or correct its Tall Man form (steward, audited). Removal is a two-person request: `safety.lasa_remove`. */
+export const saveLasa = (db: Database, adminId: string, name: string, display: string, group: string, reason: string) =>
+  guarded(db, adminId, (tx) => tx.query("select public.lasa_save($1, $2, $3, $4)", [name, display, group, reason]));
+
 // ---------------------------------------------------------------- khata reminders
 
 export interface KhataReminder { customerId: string; name: string; phone: string; balancePaisa: number; text: { romanUrdu: string; english: string } }
